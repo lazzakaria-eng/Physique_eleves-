@@ -251,6 +251,8 @@ window.JEUX = (() => {
           <div class="jx-opts"><label><input type="checkbox" id="pe"${get('jx-pe', true) ? ' checked' : ''}> ${C.t('Plein écran', 'ملء الشاشة')}</label><label><input type="checkbox" id="son"${sonOn() ? ' checked' : ''}> ${C.t('Sons', 'الأصوات')}</label></div></div></div>
       ${window.DEFIS ? `<h2 class="jx-sec">🏁 ${C.t('Défis de classe — équations, formules, schémas', 'تحديات القسم — معادلات، صيغ، تبيانات')}</h2>
       <div class="jx-games">${DEFIS.list.map(g => `<a class="jx-game tilt ${g[6]}" href="#/jeux/${g[0]}"><span class="jx-ic">${g[1]}</span><b>${C.t(g[2], g[3])}</b><span>${C.t(g[4], g[5])}</span><span class="jx-meta"><em>${C.t('Lancer', 'ابدأ')} ›</em></span></a>`).join('')}</div>` : ''}
+      ${window.LABO ? `<h2 class="jx-sec">🧪 ${C.t('Labo virtuel — missions où l’on manipule soi-même', 'المختبر الافتراضي — مهمات تجريبية تفاعلية')}</h2>
+      <div class="jx-games">${LABO.list().map(m => `<button type="button" class="jx-game tilt lbhub" data-lb="${m.id}"><span class="jx-ic">${m.icon}</span><b>${m.titre}</b><span>${m.resume}</span><span class="jx-meta"><small>${LABO.stars(m.id)}</small><em>${C.t('Lancer', 'ابدأ')} ›</em></span></button>`).join('')}</div>` : ''}
       <h2 class="jx-sec">👥 ${C.t('Jeux par équipes', 'ألعاب الفرق')}</h2>
       <div class="jx-games">${GAMES.map(g => `<a class="jx-game tilt ${g[6]}" href="#/jeux/${g[0]}"><span class="jx-ic">${g[1]}</span><b>${C.t(g[2], g[3])}</b><span>${C.t(g[4], g[5])}</span><span class="jx-meta"><em>${C.t('Lancer', 'ابدأ')} ›</em></span></a>`).join('')}</div>
       ${window.CULTURE ? `<h2 class="jx-sec">🌍 ${C.t('Culture générale & devinettes', 'الثقافة العامة والألغاز')} <small>${C.t('Tous les jeux par équipes et à 2 joueurs proposent aussi « Culture générale »', 'كل ألعاب الفرق واللاعبين تقترح أيضا « الثقافة العامة »')}</small></h2>
@@ -264,6 +266,7 @@ window.JEUX = (() => {
           ${totals.length ? `<ol class="jx-tour">${totals.map(([n, s]) => `<li><span>${C.esc(n)}</span><em>${s} pts</em></li>`).join('')}</ol><button type="button" class="jx-btn ghost" id="raz">↺ ${C.t('Nouveau tournoi', 'دوري جديد')}</button>` : `<p class="jx-note">${C.t('Les points de chaque partie s’ajoutent ici.', 'نقاط كل لعبة تضاف هنا.')}</p>`}</section>
         <section class="jx-card"><h2>📋 ${C.t('Palmarès', 'سجل الفائزين')}</h2>
           ${pal.length ? `<ul class="jx-pal">${pal.map(p => `<li><b>${C.esc(p.w)}</b><small>${C.esc(gName(p.g))} · ${p.d}</small><span>${C.esc(p.s)}</span></li>`).join('')}</ul>` : `<p class="jx-note">${C.t('Aucune partie jouée pour l’instant.', 'لم تلعب أي مباراة بعد.')}</p>`}</section></div></section>`;
+    $$('[data-lb]').forEach(b => b.addEventListener('click', () => LABO.open(b.dataset.lb, hub)));
     $$('.jx-ted input').forEach(inp => inp.addEventListener('change', () => { const T2 = teams(); T2[+inp.dataset.i].n = inp.value.trim() || T2[+inp.dataset.i].n; setTeams(T2); }));
     $$('[data-del]').forEach(b => b.addEventListener('click', () => { const T2 = teams(); T2.splice(+b.dataset.del, 1); setTeams(T2); hub(); }));
     const add = $('.jx-add'); if (add) add.addEventListener('click', () => { const T2 = teams(); T2.push({ n: [C.t('Équipe verte', 'الفريق الأخضر'), C.t('Équipe orange', 'الفريق البرتقالي')][T2.length - 2] }); setTeams(T2); hub(); });
