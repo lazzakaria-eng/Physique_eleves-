@@ -1276,3 +1276,36 @@ g.lb-hl { filter: drop-shadow(0 0 6px #f59e0b); }
 .lb-confetti i { position: absolute; top: -10px; width: 9px; height: 14px; border-radius: 2px; animation: lbConf linear forwards; }
 @keyframes lbConf { to { transform: translateY(105vh) rotate(720deg); } }
 @media (max-width: 1000px) { .lb-main { grid-template-columns: 1fr; overflow: auto; } .lb-scene, .lb-side { overflow: visible; } .lb-svg { max-height: none; } .lb-stp { display: none; } }
+
+/* ---------- Labo 3D ---------- */
+.l3card { border: 2px solid #0ea5e9; }
+.l3grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 12px; }
+.l3go { display: flex; flex-direction: column; gap: 6px; text-align: start; padding: 16px; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(160deg, color-mix(in srgb, #0ea5e9 10%, var(--card)), var(--card)); color: var(--ink); font: inherit; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.l3go:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.l3ic { font-size: 2rem; } .l3go b { font-size: 1.08rem; } .l3go small { color: var(--mute); line-height: 1.45; flex: 1; } .l3go em { font-style: normal; font-weight: 800; color: #0284c7; }
+.l3-ov { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; background: var(--lb-bg); color: var(--lb-ink); animation: lbIn .25s ease; }
+.l3-sp { flex: 1; }
+.l3-tb { border: 0; background: rgba(255,255,255,.15); color: #fff; padding: 7px 12px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+.l3-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; }
+.l3-cv { position: relative; min-height: 0; }
+.l3-cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.l3-cv canvas:active { cursor: grabbing; }
+.l3-help { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 99px; background: rgba(15,23,42,.7); color: #fff; font-size: .85rem; pointer-events: none; transition: opacity .6s; }
+.l3-help.off { opacity: 0; }
+.l3-msg { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 14px; background: rgba(15,23,42,.85); color: #fff; font-weight: 700; max-width: 90%; text-align: center; }
+.l3-side { overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; border-inline-start: 1px solid var(--lb-line); background: var(--card); }
+.l3-intro { margin: 0; line-height: 1.5; font-weight: 600; }
+.l3-ui { display: flex; flex-direction: column; gap: 10px; }
+.l3-sl { display: flex; flex-direction: column; gap: 4px; font-size: .92rem; }
+.l3-sl span { display: flex; justify-content: space-between; gap: 8px; } .l3-sl b { font-family: ui-monospace, monospace; color: #0284c7; white-space: nowrap; }
+.l3-sl input { accent-color: #0ea5e9; width: 100%; }
+.l3-bts { display: flex; flex-wrap: wrap; gap: 6px; }
+.l3-out { width: 100%; border-collapse: collapse; font-size: .9rem; border: 1px solid var(--lb-line); border-radius: 12px; overflow: hidden; }
+.l3-out td { padding: 6px 8px; border-bottom: 1px solid var(--lb-line); } .l3-out td:first-child { color: var(--mute); } .l3-out td:last-child { text-align: end; font-weight: 800; font-family: ui-monospace, monospace; }
+.l3-info { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #0ea5e9 10%, var(--card)); line-height: 1.5; font-size: .92rem; }
+.l3-bars > div { display: grid; grid-template-columns: 30px 1fr 80px; align-items: center; gap: 8px; font-size: .85rem; font-weight: 700; }
+.l3-bars i { height: 12px; border-radius: 99px; background: var(--lb-line); overflow: hidden; } .l3-bars b { display: block; height: 100%; }
+.l3-bars em { font-style: normal; text-align: end; font-family: ui-monospace, monospace; }
+.l3-plot canvas { width: 100%; height: auto; border: 1px solid var(--lb-line); border-radius: 10px; background: var(--lb-scr); }
+.l3-plot small { font-weight: 800; color: var(--mute); } .l3-plot p { margin: 2px 0 0; font-size: .8rem; }
+@media (max-width: 900px) { .l3-main { grid-template-columns: 1fr; grid-template-rows: 55vh auto; overflow: auto; } .l3-side { border: 0; overflow: visible; } .l3-tb span { display: none; } }

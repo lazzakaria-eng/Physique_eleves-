@@ -349,11 +349,15 @@
     const XPS = (P ? [{ t: P.titre, mat: P.materiel, e: P.etapes, obs: ch.observations, cc: ch.conclusion, sim: ch.sims[0] }] : []).concat(ch.xps);
     XPS.forEach(x => { if (x.sim && SIMS[x.sim] && !ch.sims.includes(x.sim)) ch.sims.push(x.sim); });
     const LB = window.LABO ? LABO.for(l.id) : [];
+    const L3 = window.LABO3D ? LABO3D.for(l.id) : [];
     const pExp = `
       ${LB.length ? `<section class="card lbcard"><h2 class="ptitle"><span class="lblogo">🧪</span> ${t('Mission labo virtuel', 'مهمة في المختبر الافتراضي')}</h2>
         <p class="hint">${t('Manipule toi-même, mesure, réponds aux questions de Dr Nour et gagne des étoiles !', 'جرّب بنفسك، قِس، أجب عن أسئلة الدكتورة نور واربح النجوم !')}</p>
         ${LB.map(m => `<div class="lbm" dir="ltr" lang="fr"><span class="lbic">${m.icon}</span><div class="lbtx"><b>${m.titre}</b><p>${m.resume}</p><small>⏱ ${m.duree} · <span class="lbst" data-st="${m.id}">${LABO.stars(m.id)}</span></small></div>
           <button type="button" class="lbgo" data-lb="${m.id}">▶ ${t('Commencer la mission', 'ابدأ المهمة')}</button></div>`).join('')}</section>` : ''}
+      ${L3.length ? `<section class="card l3card"><h2 class="ptitle"><span class="lblogo">🧊</span> ${t('Expériences en 3D', 'تجارب ثلاثية الأبعاد')}</h2>
+        <p class="hint">${t('Fais tourner la scène du doigt ou à la souris, règle les curseurs et observe le phénomène en direct.', 'أدر المشهد بإصبعك أو بالفأرة، غيّر المقادير وشاهد الظاهرة مباشرة.')}</p>
+        <div class="l3grid">${L3.map(m => `<button type="button" class="l3go" data-l3="${m.id}" dir="ltr" lang="fr"><span class="l3ic">${m.icon}</span><b>${m.titre}</b><small>${m.resume}</small><em>▶ ${t('Ouvrir en 3D', 'افتح بالأبعاد الثلاثة')}</em></button>`).join('')}</div></section>` : ''}
       <div class="card"><h2 class="ptitle">${IC.sliders} ${ch.sims.length > 1 ? t('Expériences interactives', 'تجارب تفاعلية') : t('Expérience interactive', 'تجربة تفاعلية')}</h2>
         <p class="hint">${t('Déplace les curseurs : la figure et le graphe changent en temps réel. Ou clique sur « Regarder l’expérience ».', 'غيّر المقادير : الشكل والمنحنى يتغيران مباشرة. أو اضغط على « شاهد التجربة ».')}</p>
         ${ch.sims.length > 1 ? `<div class="simtabs" role="tablist">${ch.sims.map((s, j) => `<button type="button" role="tab" data-sim="${s}" aria-selected="${j === 0}">${esc(simName(s))}</button>`).join('')}</div>` : ''}
@@ -504,6 +508,7 @@
       if (stopSim) stopSim();
       mountSim($('#sim'), b.dataset.sim);
     }));
+    $$('.l3go').forEach(b => b.addEventListener('click', () => LABO3D.open(b.dataset.l3)));
     $$('.lbgo').forEach(b => b.addEventListener('click', () => LABO.open(b.dataset.lb, () => $$('.lbst').forEach(x => { x.textContent = LABO.stars(x.dataset.st); }))));
     $$('.phgo').forEach(b => b.addEventListener('click', () => {
       const v = $('.phview'), s = b.dataset.ph;
@@ -655,6 +660,7 @@
     } else { home(); document.title = site + ' | Prof. Zakaria Lazrak'; }
   }
   if (window.LABO) LABO.init({ t });
+  if (window.LABO3D) LABO3D.init({ t });
   if (window.JEUX) JEUX.init({ t, esc, IC, typeset, loadContenu, chapter, ALL, store });
   window.__typeset = () => typeset();
   $('#lang').addEventListener('click', () => { lang = lang === 'ar' ? 'fr' : 'ar'; store.set('lang', lang); route(); });
