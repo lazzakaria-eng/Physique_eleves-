@@ -13,6 +13,7 @@
     const s = document.createElement('script'); s.src = 'assets/three/three.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s);
   }));
   const SIMS = {};
+  const key0 = list => list.some(x => x[2] != null);
   let cur = null;
 
   /* ---------- outils 3D ---------- */
@@ -63,11 +64,11 @@
     const def = SIMS[id]; if (!def) return;
     close();
     const ov = document.createElement('div'); ov.className = 'l3-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', def.titre);
-    ov.innerHTML = `<header class="lb-top"><span class="lb-tag">🧊 ${Tr('Labo 3D', 'المختبر ثلاثي الأبعاد')}</span><b class="lb-tt">${def.icon} ${def.titre}</b><span class="l3-sp"></span>
+    ov.innerHTML = `<header class="lb-top"><span class="l3-ic">${def.icon}</span><span class="l3-hd"><b class="lb-tt">${def.titre}</b><small>🧊 ${Tr('Labo 3D · expérience interactive', 'المختبر ثلاثي الأبعاد · تجربة تفاعلية')}</small></span><span class="l3-sp"></span>
         <button type="button" class="l3-tb" data-a="play">⏸ <span>${Tr('Pause', 'إيقاف')}</span></button><button type="button" class="l3-tb" data-a="reset">↺ <span>${Tr('Recommencer', 'إعادة')}</span></button>
-        <button type="button" class="l3-tb" data-a="view">🎥 <span>${Tr('Vue', 'الزاوية')}</span></button><button type="button" class="l3-tb" data-a="fs">⛶</button>
+        <button type="button" class="l3-tb" data-a="view">🎥 <span>${Tr('Vue', 'الزاوية')}</span></button>
         <button type="button" class="lb-x" aria-label="${Tr('Fermer', 'إغلاق')}">✕</button></header>
-      <div class="l3-main"><div class="l3-cv"><canvas></canvas><p class="l3-help">🖱️ ${Tr('Glisse pour tourner · molette ou pincement pour zoomer', 'اسحب للدوران · العجلة أو الأصابع للتكبير')}</p><div class="l3-msg" hidden></div></div>
+      <div class="l3-main"><div class="l3-cv"><canvas></canvas><div class="l3-hud" hidden><small></small><b></b></div><p class="l3-help">👆 ${Tr('Glisse pour tourner · molette ou pincement pour zoomer', 'اسحب للدوران · العجلة أو الأصابع للتكبير')}</p><button type="button" class="l3-fs" data-a="fs">🖥️ <span>${Tr('Plein écran', 'ملء الشاشة')}</span></button><div class="l3-msg" hidden></div></div>
         <aside class="l3-side" dir="ltr" lang="fr"><p class="l3-intro">${def.resume}</p><div class="l3-ui"></div></aside></div>`;
     document.body.appendChild(ov); document.body.classList.add('lb-open');
     const key = e => { if (e.key === 'Escape') close(); };
@@ -79,8 +80,9 @@
     if (cur !== st) return;
     const T = window.THREE, K = kit(T);
     const canvas = $('canvas', ov), box = $('.l3-cv', ov);
-    const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+    const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
     st.renderer = renderer;
     const cam = new T.PerspectiveCamera(45, 1, .01, 500);
     const orb = { th: .6, ph: 1.1, r: 10, tg: new T.Vector3(), home: null };
@@ -101,15 +103,22 @@
     st.ro = new ResizeObserver(resize); st.ro.observe(box);
 
     let scene, sim, paused = false, msgT;
-    const ui = $('.l3-ui', ov);
+    const ui = $('.l3-ui', ov), hud = $('.l3-hud', ov);
+    const sky = ([a, b]) => { box.style.background = `radial-gradient(120% 80% at 50% 0%, ${a}, ${b})`; };
     function build() {
       scene = new T.Scene();
-      scene.background = new T.Color(def.bg || 0x0f172a);
-      scene.add(new T.HemisphereLight(0xffffff, 0x334155, .9));
-      const dl = new T.DirectionalLight(0xffffff, 1.1); dl.position.set(5, 10, 7); scene.add(dl);
-      ui.innerHTML = '';
+      sky(def.sky || ['#1e293b', '#0f172a']);
+      scene.add(new T.HemisphereLight(0xfff7ed, 0x475569, .85));
+      const dl = new T.DirectionalLight(0xffffff, 1.15); dl.position.set(5, 10, 7); scene.add(dl);
+      const rim = new T.DirectionalLight(0xbfdbfe, .35); rim.position.set(-6, 4, -8); scene.add(rim);
+      if (def.shadow) {
+        const sc = dl.shadow.camera, z = def.shadow; dl.castShadow = true; dl.shadow.mapSize.set(2048, 2048);
+        sc.left = sc.bottom = -z; sc.right = sc.top = z; sc.near = .5; sc.far = 40; sc.updateProjectionMatrix(); dl.shadow.bias = -.0004; dl.shadow.normalBias = .02;
+      }
+      ui.innerHTML = ''; hud.hidden = true; delete hud.dataset.on;
       const ctx = {
         T, K, scene, cam,
+        sky(top, bottom) { sky([top, bottom]); },
         view(r, th, ph, tg = [0, 0, 0], min = r / 6, max = r * 4) { Object.assign(orb, { r, th, ph, min, max }); orb.tg.set(...tg); orb.home = [r, th, ph, tg.slice()]; placeCam(); },
         info(html) { const d = document.createElement('div'); d.className = 'l3-info'; d.innerHTML = html; ui.appendChild(d); return d; },
         slider(label, min, max, step, val, unit, on, nd) {
@@ -117,12 +126,13 @@
           const dec = nd != null ? nd : (String(step).split('.')[1] || '').length;
           d.innerHTML = `<span>${label}<b>${fx(val, dec)} ${unit}</b></span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}">`;
           const inp = $('input', d), b = $('b', d), o = { v: val };
-          inp.addEventListener('input', () => { o.v = +inp.value; b.textContent = fx(o.v, dec) + ' ' + unit; if (on) on(o.v); });
-          o.set = v => { inp.value = v; o.v = +inp.value; b.textContent = fx(o.v, dec) + ' ' + unit; };
+          const fill = () => inp.style.setProperty('--p', ((o.v - min) / (max - min) * 100) + '%'); fill();
+          inp.addEventListener('input', () => { o.v = +inp.value; b.textContent = fx(o.v, dec) + ' ' + unit; fill(); if (on) on(o.v); });
+          o.set = v => { inp.value = v; o.v = +inp.value; b.textContent = fx(o.v, dec) + ' ' + unit; fill(); };
           ui.appendChild(d); return o;
         },
         buttons(list, sel) {
-          const d = document.createElement('div'); d.className = 'l3-bts'; ui.appendChild(d);
+          const d = document.createElement('div'); d.className = 'l3-bts' + (list.length === 1 ? ' pri' : key0(list) ? ' seg' : ''); ui.appendChild(d);
           list.forEach(([lab, fn, key]) => {
             const b = document.createElement('button'); b.type = 'button'; b.className = 'lb-c'; b.innerHTML = lab;
             if (key != null && key === sel) b.classList.add('sel');
@@ -132,9 +142,15 @@
           return d;
         },
         outs(list) {
-          const d = document.createElement('table'); d.className = 'l3-out'; ui.appendChild(d);
-          const set = {};
-          list.forEach(([k, lab]) => { const r = d.insertRow(); r.insertCell().innerHTML = lab; const c = r.insertCell(); set[k] = v => { c.innerHTML = v; }; });
+          const d = document.createElement('div'); d.className = 'l3-out'; ui.appendChild(d);
+          const set = {}, first = !hud.dataset.on; hud.dataset.on = 1;
+          list.forEach(([k, lab], i) => {
+            const r = document.createElement('div'); r.innerHTML = `<small>${lab}</small><b>—</b>`; d.appendChild(r); const c = $('b', r);
+            set[k] = v => {
+              c.innerHTML = v;
+              if (first && i === 0) { const on = v && v !== '—' && v !== '…'; hud.hidden = !on; if (on) { $('small', hud).innerHTML = lab; $('b', hud).innerHTML = v; } }
+            };
+          });
           return set;
         },
         bars(list) {
@@ -166,6 +182,7 @@
         rebuild: () => build(),
       };
       sim = def.build(ctx) || {};
+      if (def.shadow) scene.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) { o.castShadow = true; o.receiveShadow = true; } });
       resize();
     }
     build();
@@ -191,7 +208,7 @@
 
   /* =============== 1. Gravitation et satellites =============== */
   SIMS.gravitation = {
-    id: 'gravitation', ch: ['tc-gravitation', '2b-satellites'], icon: '🛰️', bg: 0x020617,
+    id: 'gravitation', ch: ['tc-gravitation', '2b-satellites'], icon: '🛰️', sky: ['#1b2559', '#020617'],
     titre: 'Satellite autour de la Terre', resume: 'Place un satellite à l’altitude de ton choix, donne-lui une vitesse et observe sa trajectoire. La force de gravitation (rouge) est toujours dirigée vers le centre de la Terre.',
     build(c) {
       const { T, K, scene } = c, R = 6.371e6, GM = 3.986e14;
@@ -244,12 +261,11 @@
 
   /* =============== 2. Table à coussin d'air =============== */
   SIMS.coussin = {
-    id: 'coussin', ch: ['tc-inertie', 'tc-mouvement', '2b-newton'], icon: '🥏',
+    id: 'coussin', ch: ['tc-inertie', 'tc-mouvement', '2b-newton'], icon: '🥏', sky: ['#ffffff', '#dfe3fb'], shadow: 6,
     titre: 'Table à coussin d’air', resume: 'Lance un autoporteur et enregistre ses positions toutes les τ = 40 ms (chronophotographie). Compare : soufflerie en marche (pseudo-isolé), soufflerie arrêtée (frottements), et deux palets liés (le barycentre G).',
     build(c) {
       const { T, K, scene } = c, U = 10, tau = .04;
       c.view(9, .2, .75, [0, 0, 0], 3, 20);
-      scene.background = new T.Color(0x1e293b);
       const table = K.box(8.4, .2, 5.4, 0x334155); table.position.y = -.1; scene.add(table);
       const top = new T.Mesh(new T.PlaneGeometry(8, 5), new T.MeshStandardMaterial({ color: 0xf8fafc, roughness: .9 })); top.rotation.x = -Math.PI / 2; top.position.y = .002; scene.add(top);
       const gr = new T.GridHelper(8, 16, 0xcbd5e1, 0xe2e8f0); gr.scale.z = 5 / 8; gr.position.y = .004; scene.add(gr);
@@ -301,12 +317,12 @@
 
   /* =============== 3. Projectile =============== */
   SIMS.projectile = {
-    id: 'projectile', ch: ['2b-chute', '2b-plans', '1b-ec'], icon: '🎯', bg: 0x7dd3fc,
+    id: 'projectile', ch: ['2b-chute', '2b-plans', '1b-ec'], icon: '🎯', sky: ['#38bdf8', '#e0f7ff'],
     titre: 'Tir de projectile', resume: 'Règle la vitesse et l’angle de tir, choisis la planète, puis tire ! La trajectoire est une parabole ; les points sont pris toutes les 0,1 s.',
     build(c) {
       const { T, K, scene } = c;
-      const ground = new T.Mesh(new T.PlaneGeometry(1200, 300), K.mat(0x65a30d, { roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.set(500, 0, 0); scene.add(ground);
-      const gr = new T.GridHelper(1200, 120, 0x365314, 0x4d7c0f); gr.position.set(500, .01, 0); scene.add(gr);
+      const ground = new T.Mesh(new T.PlaneGeometry(1200, 300), K.mat(0x3d7a1e, { roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.set(500, 0, 0); scene.add(ground);
+      const gr = new T.GridHelper(1200, 120, 0x2f5214, 0x4a7a22); gr.position.set(500, .01, 0); scene.add(gr);
       for (let x = 10; x <= 600; x += 10) { const l = K.label(String(x), '#ffffff', 1.6); l.position.set(x, .9, 3); l.visible = x <= 100 || x % 50 === 0; scene.add(l); }
       const base = K.box(2, 1, 2, 0x475569); base.position.y = .5; scene.add(base);
       const barrel = new T.Group(); barrel.position.set(0, 1.1, 0); const tube = new T.Mesh(new T.CylinderGeometry(.35, .45, 3.2, 20), K.mat(0x1f2937, { metalness: .5 })); tube.position.y = 1.6; barrel.add(tube); scene.add(barrel);
@@ -352,11 +368,10 @@
 
   /* =============== 4. Pendules et oscillateurs =============== */
   SIMS.pendules = {
-    id: 'pendules', ch: ['2b-oscillants', '2b-energie', '1b-epp', 'tc-2forces'], icon: '⏱️',
+    id: 'pendules', ch: ['2b-oscillants', '2b-energie', '1b-epp', 'tc-2forces'], icon: '⏱️', sky: ['#ffffff', '#e4e7fb'], shadow: 5,
     titre: 'Pendule simple et pendule élastique', resume: 'Écarte le système de l’équilibre et lâche-le. Observe l’oscillation, la courbe en fonction du temps et les échanges entre énergie cinétique et énergie potentielle.',
     build(c) {
       const { T, K, scene } = c, g = 9.81;
-      scene.background = new T.Color(0xe2e8f0);
       const floor = K.box(6, .1, 3, 0xcbd5e1); floor.position.y = -.05; scene.add(floor);
       const post = K.box(.12, 3.4, .12, 0x475569); post.position.set(-1.6, 1.7, 0); scene.add(post);
       const beam = K.box(3.6, .12, .12, 0x475569); beam.position.set(0, 3.4, 0); scene.add(beam);
@@ -421,7 +436,7 @@
   const EL = [['H', 'Hydrogène', 1], ['He', 'Hélium', 4], ['Li', 'Lithium', 7], ['Be', 'Béryllium', 9], ['B', 'Bore', 11], ['C', 'Carbone', 12], ['N', 'Azote', 14], ['O', 'Oxygène', 16], ['F', 'Fluor', 19], ['Ne', 'Néon', 20],
     ['Na', 'Sodium', 23], ['Mg', 'Magnésium', 24], ['Al', 'Aluminium', 27], ['Si', 'Silicium', 28], ['P', 'Phosphore', 31], ['S', 'Soufre', 32], ['Cl', 'Chlore', 35], ['Ar', 'Argon', 40], ['K', 'Potassium', 39], ['Ca', 'Calcium', 40]];
   SIMS.atome = {
-    id: 'atome', ch: ['tcc-atome', 'tcc-classification', '2b-noyaux'], icon: '⚛️', bg: 0x0b1020,
+    id: 'atome', ch: ['tcc-atome', 'tcc-classification', '2b-noyaux'], icon: '⚛️', sky: ['#2e1065', '#050816'],
     titre: 'L’atome en 3D', resume: 'Choisis le numéro atomique Z : le noyau (protons rouges, neutrons gris) et les électrons sur les couches K, L, M, N apparaissent. Transforme l’atome en ion stable (règles du duet et de l’octet).',
     build(c) {
       const { T, K, scene } = c;
@@ -495,7 +510,7 @@
     return L;
   }
   SIMS.molecules = {
-    id: 'molecules', ch: ['tcc-molecules', '1bc-squelettes', '1bc-groupes', '2bc-ester'], icon: '🧬', bg: 0x111827,
+    id: 'molecules', ch: ['tcc-molecules', '1bc-squelettes', '1bc-groupes', '2bc-ester'], icon: '🧬', sky: ['#1e3a5f', '#0b1020'],
     titre: 'Molécules en 3D', resume: 'Fais tourner les molécules pour voir leur géométrie réelle : linéaire, coudée, pyramidale, tétraédrique, plane. Liaisons simples, doubles et triples.',
     build(c) {
       const { T, K, scene } = c;
@@ -524,11 +539,10 @@
 
   /* =============== 7. Force de Laplace =============== */
   SIMS.laplace = {
-    id: 'laplace', ch: ['1b-laplace', '1b-champb-courant', '1b-champb'], icon: '🧲',
+    id: 'laplace', ch: ['1b-laplace', '1b-champb-courant', '1b-champb'], icon: '🧲', sky: ['#fffdf7', '#f3e3c3'], shadow: 6,
     titre: 'Rails de Laplace', resume: 'Une tige conductrice posée sur deux rails est parcourue par un courant I dans le champ magnétique B d’un aimant en U. Observe la force de Laplace F = I·ℓ·B et le mouvement de la tige.',
     build(c) {
       const { T, K, scene } = c;
-      scene.background = new T.Color(0xe2e8f0);
       c.view(8, .7, 1.05, [0, 0, 0], 3, 18);
       const base = K.box(8, .1, 3, 0x94a3b8); base.position.y = -.35; scene.add(base);
       [-.6, .6].forEach(z => { const r = K.box(7, .08, .08, 0xb45309, { metalness: .8, roughness: .3 }); r.position.set(0, 0, z); scene.add(r); });
@@ -577,7 +591,7 @@
 
   /* =============== 8. Cuve à ondes =============== */
   SIMS.ondes = {
-    id: 'ondes', ch: ['2b-ondes', '2b-ondes-per', '2b-lumiere'], icon: '🌊', bg: 0x0c1222,
+    id: 'ondes', ch: ['2b-ondes', '2b-ondes-per', '2b-lumiere'], icon: '🌊', sky: ['#0e3a5c', '#06101f'],
     titre: 'Cuve à ondes', resume: 'La surface de l’eau, vue en relief et au ralenti (×10). Onde circulaire, onde rectiligne, deux sources (interférences) ou fente (diffraction) : règle la fréquence et observe la longueur d’onde.',
     build(c) {
       const { T, K, scene } = c, N = 120, S = 6, v = 5;
@@ -630,7 +644,7 @@
 
   /* =============== 9. Gaz parfait =============== */
   SIMS.gaz = {
-    id: 'gaz', ch: ['1bc-grandeurs', '1b-interne', 'tcc-mole'], icon: '🎈', bg: 0x0f172a,
+    id: 'gaz', ch: ['1bc-grandeurs', '1b-interne', 'tcc-mole'], icon: '🎈', sky: ['#312e81', '#0f172a'],
     titre: 'Le gaz parfait en 3D', resume: 'Des molécules de gaz s’agitent dans une enceinte fermée par un piston. Leurs chocs sur les parois créent la pression. Change la température, le volume ou la quantité de gaz.',
     build(c) {
       const { T, K, scene } = c, Wd = 4, Nmax = 400;
