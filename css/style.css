@@ -1130,7 +1130,7 @@ body.jx-full::before, body.jx-full::after { display: none; }
 .jx-zone:not(:disabled):hover, .jx-zone:not(:disabled):focus-visible { background: rgba(250, 204, 21, .3); color: #fff; }
 .jx-zone.pick { background: rgba(250, 204, 21, .45); color: #fff; } .jx-zone:disabled { cursor: default; }
 .jx-keeper { position: absolute; z-index: 2; left: 50%; top: 62%; width: 15%; transform: translate(-50%, -50%); transition: left .45s ease-out, top .45s ease-out, transform .45s ease-out; pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
-.jx-keeper.dive0 { transform: translate(-50%, -50%) rotate(-55deg); } .jx-keeper.dive2 { transform: translate(-50%, -50%) rotate(55deg); }
+.jx-keeper.dive0 { transform: translate(-50%, -50%) rotate(-55deg); } .jx-keeper.dive2 { transform: translate(-50%, -50%) rotate(55deg); } .jx-keeper.jump { transform: translate(-50%, -62%) scale(1.08); }
 .jx-pball { position: absolute; left: 50%; bottom: 5%; font-size: clamp(40px, 8vh, 80px); transform-origin: center; translate: -50% 0; transition: transform .7s cubic-bezier(.2, .8, .3, 1); z-index: 3; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .45)); }
 .jx-presult { position: absolute; inset: 0; display: grid; place-content: center; z-index: 5; font-size: clamp(40px, 9vh, 100px); font-weight: 900; letter-spacing: .04em; color: #fff; text-shadow: 0 6px 0 rgba(0, 0, 0, .35); animation: jxpop .45s ease-out; }
 .jx-presult[hidden] { display: none; } .jx-presult.g { background: radial-gradient(circle, rgba(22, 163, 74, .75), rgba(0, 0, 0, .35)); } .jx-presult.m { background: radial-gradient(circle, rgba(220, 38, 38, .7), rgba(0, 0, 0, .35)); }

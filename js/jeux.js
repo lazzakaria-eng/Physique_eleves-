@@ -713,13 +713,28 @@ window.JEUX = (() => {
       };
       if (!allowed) { beep('kick'); const r = gb.getBoundingClientRect(), f = ball.parentNode.getBoundingClientRect(); fly(r.left - f.left + r.width * (Math.random() < .5 ? -.1 : 1.1), r.top - f.top - 40, .5); later(() => finish(false), 900); return; }
       let done = false;
+      // gardien imprévisible : hasard cryptographique, jamais influencé par le choix du tireur
+      const rnd = n => { try { return crypto.getRandomValues(new Uint32Array(1))[0] % n; } catch (e) { return Math.floor(Math.random() * n); } };
+      const chance = p => rnd(1e6) < p * 1e6;
+      // feintes avant le tir : il se décale et se penche au hasard, à des moments imprévisibles
+      const feint = () => {
+        if (done) return;
+        kp.style.left = (28 + rnd(45)) + '%'; kp.style.top = (56 + rnd(12)) + '%';
+        kp.style.transform = `translate(-50%, -50%) rotate(${rnd(41) - 20}deg)`;
+        later(feint, 250 + rnd(950));
+      };
+      later(feint, 200 + rnd(700));
       const kick = z => {
         if (done) return; done = true; beep('kick');
-        const zk = Math.random() < [0, .2, .33, .45][GK] ? z : Math.floor(Math.random() * 6); // le gardien devine plus ou moins bien
-        const [kx, ky] = center(zk), g0 = gb.getBoundingClientRect(), f = ball.parentNode.getBoundingClientRect();
-        kp.style.left = (kx - (g0.left - f.left)) + 'px'; kp.style.top = (ky - (g0.top - f.top)) + 'px'; kp.classList.add('dive' + (zk % 3));
+        const zk = rnd(7); // 0 à 5 : plongeon vers une zone ; 6 : il reste au centre
+        const g0 = gb.getBoundingClientRect(), f = ball.parentNode.getBoundingClientRect();
+        kp.style.transform = '';
+        if (zk < 6) { const [kx, ky] = center(zk); kp.style.left = (kx - (g0.left - f.left)) + 'px'; kp.style.top = (ky - (g0.top - f.top)) + 'px'; kp.classList.add('dive' + (zk % 3)); }
+        else { kp.style.left = '50%'; kp.style.top = '60%'; kp.classList.add('jump'); }
         const [x, y] = center(z); fly(x, y, .55); $$('.jx-zone').forEach(b => { b.disabled = true; b.classList.toggle('pick', +b.dataset.z === z); });
-        const saved = zk === z || (zk % 3 === z % 3 && Math.random() < .5);
+        // le niveau du gardien règle seulement son allonge (débutant, normal, champion)
+        const L = [null, { same: .8, col: .15, mid: .45 }, { same: .95, col: .35, mid: .65 }, { same: 1, col: .6, mid: .9 }][GK];
+        const saved = zk === 6 ? z % 3 === 1 && chance(L.mid) : zk === z ? chance(L.same) : zk % 3 === z % 3 && chance(L.col);
         later(() => finish(!saved), 750);
       };
       $$('.jx-zone').forEach(b => b.addEventListener('click', () => kick(+b.dataset.z)));
