@@ -328,6 +328,10 @@ window.CULTURE = (() => {
     drapeaux: [],
   };
 
+  /* thèmes ajoutés par js/culture-plus.js (intelligence mathématique, physique TC, savants) */
+  const PLUS = window.CULTURE_PLUS;
+  if (PLUS) PLUS.cats.forEach(c => { if (!CATS.some(x => x[0] === c[0])) { CATS.push(c); B[c[0]] = PLUS.rows[c[0]] || []; } });
+
   /* ---------- tableaux pour les générateurs ---------- */
   const PAYS = [ // [pays, capitale, drapeau, continent, monnaie]
     ['Maroc', 'Rabat', '🇲🇦', 'Afrique', 'dirham'], ['Algérie', 'Alger', '🇩🇿', 'Afrique', 'dinar'], ['Tunisie', 'Tunis', '🇹🇳', 'Afrique', 'dinar'], ['Égypte', 'Le Caire', '🇪🇬', 'Afrique', 'livre'],
@@ -401,8 +405,11 @@ window.CULTURE = (() => {
   // le français d'abord, la traduction arabe en dessous (petite ligne, de droite à gauche)
   const arl = t => t ? `<span class="cu-ar" dir="rtl" lang="ar">${t}</span>` : '';
   const mk = (c, x) => {
-    const o = [...new Set(x.slice(1, 5).map(String))], qa = x[6] || tr(x[0], c);
-    return { q: x[0] + arl(qa), qf: x[0], o: o.map(s => s + (x[7] ? '' : arl(tr(s, c)))), r: 0, e: '', ch: (CATS.find(k => k[0] === c) || [])[1] + ' ' + catName(c) + ' · ' + catAr(c), d: x[5] || 1, cat: c };
+    // x[7] : tableau des 4 réponses en arabe (thèmes ajoutés) ou 1 = ne pas traduire les réponses
+    const oa = Array.isArray(x[7]) ? x[7] : null, seen = new Set(), o = [];
+    x.slice(1, 5).forEach((s, k) => { s = String(s); if (!seen.has(s)) { seen.add(s); o.push(s + (x[7] === 1 ? '' : arl(oa ? oa[k] : tr(s, c)))); } });
+    const qa = x[6] || tr(x[0], c);
+    return { q: x[0] + arl(qa), qf: x[0], o, r: 0, e: '', ch: (CATS.find(k => k[0] === c) || [])[1] + ' ' + catName(c) + ' · ' + catAr(c), d: x[5] || 1, cat: c };
   };
   const catAr = c => (CATS.find(x => x[0] === c) || ['', '', '', ''])[3];
 
