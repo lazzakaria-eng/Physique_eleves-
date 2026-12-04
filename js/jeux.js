@@ -67,6 +67,8 @@ window.JEUX = (() => {
         g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(w ? .08 : .6, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + (w ? .45 : .16));
         o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + .5); return;
       }
+      if (kind === 'swoosh') { const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(260, t0); o.frequency.exponentialRampToValueAtTime(1300, t0 + .28);
+        g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.12, t0 + .05); g.gain.exponentialRampToValueAtTime(.0001, t0 + .36); o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + .4); return; }
       const seq = { ok: [[660, 0], [880, .09], [1320, .18]], ko: [[220, 0], [160, .14]], tick: [[1000, 0]], win: [[523, 0], [659, .12], [784, .24], [1047, .36]], flip: [[500, 0]] }[kind];
       seq.forEach(([f, d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = kind === 'ko' ? 'sawtooth' : 'triangle'; o.frequency.value = f; o.connect(g); g.connect(AC.destination);
         const t0 = AC.currentTime + d, len = kind === 'tick' || kind === 'flip' ? .05 : .16; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.25, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + len); o.start(t0); o.stop(t0 + len + .02); });
@@ -201,6 +203,12 @@ window.JEUX = (() => {
   // durées proposées + « sans chrono » (0) : la question reste affichée tant que le professeur ne passe pas
   const SECS = a => a.map(x => [String(x), x + ' s']).concat([['0', C.t('Sans chrono (le prof décide)', 'بدون توقيت (الأستاذ يقرر)')]]);
   const ringH = (secs, c) => secs ? `<div class="jx-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/><circle class="v" cx="50" cy="50" r="45" style="--c:${c}"/></svg><span>${secs}</span></div>` : '';
+  // présentation « plateau télé » : bandeau d’annonce qui traverse l’écran, sans bloquer les clics
+  function tvIntro(top, big) {
+    const st = $('.jx-stage.tv'); if (!st || matchMedia('(prefers-reduced-motion: reduce)').matches) return; beep('swoosh');
+    const d = document.createElement('div'); d.className = 'tv-intro'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `<small>${top}</small><b>${big}</b>`; st.appendChild(d); setTimeout(() => d.remove(), 1500);
+  }
+  const hot = (left) => { const r = $('.jx-ring'); if (r) r.classList.toggle('hot', left > 0 && left <= 5); };
   const nivList = () => [['all', C.t('Tous les niveaux', 'كل المستويات')]].concat(NIVS());
   const matList = () => [['all', C.t('Physique et chimie', 'الفيزياء والكيمياء')], ['physique', C.t('Physique', 'الفيزياء')], ['chimie', C.t('Chimie', 'الكيمياء')]];
   const chList = niv => [['', C.t('Tous les chapitres', 'كل الدروس')]].concat(C.ALL.filter(l => niv === 'all' || l.niv.id === niv).map(l => [l.id, C.t(l.fr, l.ar)]));
@@ -222,7 +230,7 @@ window.JEUX = (() => {
     stop(); addTournoi(sc, T); addPalmares(game, T, sc); const K = addConcours(game, T, sc); beep('win'); confetti();
     const order = T.map((x, i) => ({ n: x.n, s: sc[i], c: COLORS[i] })).sort((a, b) => b.s - a.s);
     const place = [1, 0, 2, 3].filter(i => order[i]);
-    app().innerHTML = `<section class="jx-stage">${bar()}<h1 class="jx-h">${order.length > 1 && order[0].s === order[1].s ? C.t('Égalité !', 'تعادل !') : '🏆 ' + C.esc(order[0].n)}</h1>
+    app().innerHTML = `<section class="jx-stage tv tv">${bar()}<h1 class="jx-h">${order.length > 1 && order[0].s === order[1].s ? C.t('Égalité !', 'تعادل !') : '🏆 ' + C.esc(order[0].n)}</h1>
       <div class="jx-podium">${place.map(i => `<div class="jx-pod p${i + 1}" style="--c:${order[i].c}"><b>${C.esc(order[i].n)}</b><span>${order[i].s} pts</span><div class="jx-step">${i + 1}</div></div>`).join('')}</div>
       ${K ? `<p class="kc-note">🏁 ${C.t('Points ajoutés à la compétition', 'أضيفت النقاط إلى المسابقة')} « ${C.esc(K.nom)} » · ${C.t('manche', 'الجولة')} ${K.log.length} · 🔒 ${C.t('classement général caché', 'الترتيب العام مخفي')}</p>` : ''}
       <div class="jx-acts"><button type="button" class="jx-btn big" id="again">↻ ${C.t('Rejouer', 'أعد اللعب')}</button>${K ? `<button type="button" class="jx-btn big ghost" id="kc">🏁 ${C.t('Compétition', 'المسابقة')}</button>` : ''}<button type="button" class="jx-btn big ghost" id="menu">${C.t('Autres jeux', 'ألعاب أخرى')}</button></div></section>`;
@@ -322,16 +330,16 @@ window.JEUX = (() => {
     function question() {
       stop(); if (i >= perTeam * N) return podium(game, T, sc, again);
       const cur = i % N, q = Q[i % Q.length], os = q.os || opts(q); let left = secs, lock = false, steal = false;
-      app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, cur)}
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}${board(T, sc, cur)}
         <div class="jx-turnrow"><div class="jx-turn" style="--c:${COLORS[cur]}">${C.t('À', 'دور')} <b>${C.esc(T[cur].n)}</b> ${C.t('de répondre', '')} · ${Math.floor(i / N) + 1}/${perTeam}</div>
         ${ringH(secs, COLORS[cur])}</div>
         <div class="jx-q" dir="ltr" lang="fr">${q.ch ? `<p class="jx-ch">${C.esc(q.ch)}</p>` : ''}<div class="jx-qt">${q.q}</div>
         ${q.h ? `<div class="jx-hintbox"><button type="button" class="jx-hint">💡 ${C.t('Indice (−5 points)', 'مؤشر (−5 نقاط)')}</button><p hidden>${q.h}</p></div>` : ''}
         <div class="jx-os">${os.map((o, k) => `<button type="button" data-k="${k}"><i>${LET[k]}</i><span>${o.o}</span></button>`).join('')}</div><div class="jx-after"></div></div></section>`;
-      wireBar(); C.typeset($('.jx-q'));
+      wireBar(); C.typeset($('.jx-q')); tvIntro(C.esc(T[cur].n), C.t('Question', 'السؤال') + ' ' + (Math.floor(i / N) + 1));
       let hinted = false; const hb = $('.jx-hint'); if (hb) hb.addEventListener('click', () => { hinted = true; hb.hidden = true; hb.nextElementSibling.hidden = false; });
       const ring = $('.jx-ring .v'), rs = $('.jx-ring span');
-      const tick = () => { left = Math.max(0, left - 0.1); ring.style.strokeDashoffset = 283 * (1 - left / secs); rs.textContent = Math.ceil(left); if (left > 0 && left <= 5 && Math.abs(left - Math.round(left)) < 0.05) beep('tick'); if (left <= 0) answer(null); };
+      const tick = () => { left = Math.max(0, left - 0.1); ring.style.strokeDashoffset = 283 * (1 - left / secs); rs.textContent = Math.ceil(left); hot(left); if (left > 0 && left <= 5 && Math.abs(left - Math.round(left)) < 0.05) beep('tick'); if (left <= 0) answer(null); };
       const reveal = () => $$('.jx-os button').forEach((x, j) => { if (os[j].ok) x.classList.add('ok'); });
       const next = () => { i++; question(); };
       const nextBtn = () => { const a = $('.jx-after'); a.innerHTML = `${q.e ? `<p class="jx-e">${q.e}</p>` : ''}<button type="button" class="jx-btn big" id="nx">${C.t('Question suivante', 'السؤال التالي')} ›</button>`; C.typeset(a); $('#nx').addEventListener('click', next); onKey(e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }); };
@@ -379,13 +387,13 @@ window.JEUX = (() => {
     full(true);
     function ready() {
       stop(); if (team >= T.length) return podium('chrono', T, sc, again);
-      app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, team)}<div class="jx-ready" style="--c:${COLORS[team]}"><p>${C.t('Au tour de', 'دور')}</p><h1>${C.esc(T[team].n)}</h1><p>${SEC} ${C.t('secondes', 'ثانية')}</p>
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}${board(T, sc, team)}<div class="jx-ready" style="--c:${COLORS[team]}"><p>${C.t('Au tour de', 'دور')}</p><h1>${C.esc(T[team].n)}</h1><p>${SEC} ${C.t('secondes', 'ثانية')}</p>
         <button type="button" class="jx-btn huge" id="start">▶ ${C.t('Partez !', 'انطلقوا !')}</button></div></section>`;
       wireBar(); $('#start').addEventListener('click', play); onKey(e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
     }
     function play() {
       stop(); let left = SEC, serie = 0, lock = false;
-      app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, team)}<div class="jx-hud"><span class="jx-score" style="color:${COLORS[team]}">${sc[team]} <small>pts</small></span><span class="jx-serie" hidden></span><span class="jx-time">${SEC}</span></div>
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}${board(T, sc, team)}<div class="jx-hud"><span class="jx-score" style="color:${COLORS[team]}">${sc[team]} <small>pts</small></span><span class="jx-serie" hidden></span><span class="jx-time">${SEC}</span></div>
         <div class="jx-timer"><i></i></div><div class="jx-q" dir="ltr" lang="fr"></div></section>`;
       wireBar();
       const show = () => {
@@ -427,7 +435,7 @@ window.JEUX = (() => {
     const T = teams(), sc = T.map(() => 0), cards = shuffle(F.flatMap((f, k) => [{ k, tex: f.tex }, { k, txt: f.sens }]));
     let cur = 0, open = [], found = 0, lock = false; full(true);
     const cols = cards.length <= 12 ? 4 : cards.length <= 16 ? 4 : 5;
-    app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, cur)}<div class="jx-turn" style="--c:${COLORS[cur]}">${C.t('À', 'دور')} <b>${C.esc(T[cur].n)}</b> ${C.t('de jouer', '')}</div>
+    app().innerHTML = `<section class="jx-stage tv tv">${bar()}${board(T, sc, cur)}<div class="jx-turn" style="--c:${COLORS[cur]}">${C.t('À', 'دور')} <b>${C.esc(T[cur].n)}</b> ${C.t('de jouer', '')}</div>
       <div class="jx-mem" style="--cols:${cols}">${cards.map((c, i) => `<button type="button" class="jx-card3" data-i="${i}" aria-label="${C.t('Carte', 'بطاقة')} ${i + 1}"><span class="f back">${i + 1}</span><span class="f front ${c.tex ? 'tex' : 'txt'}" dir="ltr">${c.tex ? `<span data-tex="${C.esc(c.tex)}"></span>` : C.esc(c.txt)}</span></button>`).join('')}</div></section>`;
     wireBar(); C.typeset($('.jx-mem'));
     const refresh = () => { $('.jx-board').outerHTML = board(T, sc, cur); const tn = $('.jx-turn'); tn.style.setProperty('--c', COLORS[cur]); tn.innerHTML = `${C.t('À', 'دور')} <b>${C.esc(T[cur].n)}</b> ${C.t('de jouer', '')}`; };
@@ -518,7 +526,7 @@ window.JEUX = (() => {
     function round() {
       stop(); if (i >= perTeam * N || i >= Q.length) return podium('enigmes', T, sc, again);
       const e = Q[i], os = shuffle([e.r].concat(e.o).slice(0, 6)); let cur = i % N, c = 0, done = false;
-      app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, cur)}<div class="jx-turn"></div>
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}${board(T, sc, cur)}<div class="jx-turn"></div>
         <div class="jx-q jx-enig" dir="ltr" lang="fr"><p class="jx-ch">🕵️ ${C.t('Qui suis-je ?', 'من أنا ؟')}${e.ch ? ' · ' + C.esc(e.ch) : ''} · ${Math.floor(i / N) + 1}/${perTeam}</p><ol class="jx-clues"></ol>
         <div class="jx-cluebar"><button type="button" class="jx-hint" id="more">💡 ${C.t('Indice suivant', 'المؤشر التالي')}</button><span class="jx-pts"></span></div>
         <div class="jx-os six">${os.map((o, k) => `<button type="button" data-k="${k}"><i>${LET[k] || k + 1}</i><span>${o}</span></button>`).join('')}</div><div class="jx-after"></div></div></section>`;
@@ -562,7 +570,7 @@ window.JEUX = (() => {
       const cur = i % N, w = W[i % W.length], word = w.m; let letters = word.split(''), mix;
       do { mix = shuffle(letters.map((ch, k) => ({ ch, k }))); } while (word.length > 1 && mix.map(x => x.ch).join('') === word);
       let placed = [], left = SEC, hints = 0, done = false;
-      app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, cur)}
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}${board(T, sc, cur)}
         <div class="jx-turnrow"><div class="jx-turn" style="--c:${COLORS[cur]}">${C.t('À', 'دور')} <b>${C.esc(T[cur].n)}</b> · ${Math.floor(i / N) + 1}/${perTeam}</div>
         <div class="jx-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/><circle class="v" cx="50" cy="50" r="45" style="--c:${COLORS[cur]}"/></svg><span>${SEC}</span></div></div>
         <div class="jx-q jx-words" dir="ltr" lang="fr"><p class="jx-def">« ${C.esc(w.d)} »</p><div class="jx-slots"></div><div class="jx-tiles"></div>
@@ -626,7 +634,7 @@ window.JEUX = (() => {
     stop(); const w = sc[0] === sc[1] ? -1 : sc[0] > sc[1] ? 0 : 1;
     const p = get('jx-palmares', []); p.unshift({ g: game, w: w < 0 ? C.t('Égalité', 'تعادل') : names[w], s: names[0] + ' ' + sc[0] + ' · ' + names[1] + ' ' + sc[1], d: new Date().toLocaleDateString('fr-FR') }); put('jx-palmares', p.slice(0, 12));
     beep('win'); confetti();
-    app().innerHTML = `<section class="jx-stage">${bar()}<div class="jx-ready" style="--c:${w < 0 ? '#7c3aed' : PC[w]}"><p>🏆 ${w < 0 ? '' : C.t('Victoire de', 'فوز')}</p><h1>${w < 0 ? C.t('Égalité !', 'تعادل !') : C.esc(names[w])}</h1><p>${sc[0]} – ${sc[1]}</p>
+    app().innerHTML = `<section class="jx-stage tv tv">${bar()}<div class="jx-ready" style="--c:${w < 0 ? '#7c3aed' : PC[w]}"><p>🏆 ${w < 0 ? '' : C.t('Victoire de', 'فوز')}</p><h1>${w < 0 ? C.t('Égalité !', 'تعادل !') : C.esc(names[w])}</h1><p>${sc[0]} – ${sc[1]}</p>
       <div class="jx-acts"><button type="button" class="jx-btn huge" id="again">↻ ${C.t('Revanche', 'إعادة المباراة')}</button><button type="button" class="jx-btn big ghost" id="menu">${C.t('Autres jeux', 'ألعاب أخرى')}</button></div></div></section>`;
     wireBar(); $('#again').addEventListener('click', again); $('#menu').addEventListener('click', () => { full(false); location.hash = '#/jeux'; });
   }
@@ -655,7 +663,7 @@ window.JEUX = (() => {
     function round() {
       stop(); if (sc[0] >= GOALS || sc[1] >= GOALS) return duoWin('foot', names, sc, again);
       const q = P[qi++ % P.length], os = opts(q), out = [false, false]; let done = false;
-      app().innerHTML = `<section class="jx-stage jx-footst">${bar()}${pitch()}<div class="jx-mid" dir="ltr" lang="fr"><p class="jx-ch">${C.esc(q.ch || '')} · ${C.t('premier à', 'الأول إلى')} ${GOALS} ${C.t('buts', 'أهداف')}</p><div class="jx-qt">${q.q}</div></div>
+      app().innerHTML = `<section class="jx-stage tv jx-footst">${bar()}${pitch()}<div class="jx-mid" dir="ltr" lang="fr"><p class="jx-ch">${C.esc(q.ch || '')} · ${C.t('premier à', 'الأول إلى')} ${GOALS} ${C.t('buts', 'أهداف')}</p><div class="jx-qt">${q.q}</div></div>
         <div class="jx-duo">${[0, 1].map(k => `<div class="jx-side" style="--c:${PC[k]}">${sideHead(names, k, sc[k], k === 0 ? ' →' : ' ←')}<div class="jx-sos">${os.map((o, j) => `<button type="button" data-k="${k}" data-j="${j}"><i>${LET[j]}</i><span>${o.o}</span></button>`).join('')}</div></div>`).join('')}</div></section>`;
       wireBar(); C.typeset(app()); place();
       const hit = (k, j) => {
@@ -698,14 +706,14 @@ window.JEUX = (() => {
     function turn() {
       stop(); if (i >= NB * N && i % N === 0 && finished()) return podium('penalty', T, sc, again);
       const cur = i % N, q = P[qi++ % P.length], os = opts(q), val = VALS[Math.floor(Math.random() * VALS.length)]; let left = SEC, lock = false;
-      app().innerHTML = `<section class="jx-stage jx-penst">${bar()}${head(cur)}
+      app().innerHTML = `<section class="jx-stage tv jx-penst">${bar()}${head(cur)}
         <div class="jx-turnrow"><div class="jx-turn" style="--c:${COLORS[cur]}">⚽ ${C.esc(T[cur].n)} · ${C.t('tir', 'تسديدة')} ${Math.floor(i / N) + 1}${i >= NB * N ? ' · ' + C.t('mort subite', 'الموت المفاجئ') : '/' + NB} · <b class="pn-val">${val} pts</b></div>
         ${ringH(SEC, COLORS[cur])}</div>
         <div class="jx-q" dir="ltr" lang="fr"><p class="jx-ch">${C.esc(q.ch || '')} · ${C.t('bonne réponse = droit de tirer', 'جواب صحيح = حق التسديد')} · ${C.t('but = valeur × multiplicateur de la zone', 'هدف = القيمة × مضاعف المنطقة')}</p><div class="jx-qt">${q.q}</div>
         <div class="jx-os">${os.map((o, k) => `<button type="button" data-k="${k}"><i>${LET[k]}</i><span>${o.o}</span></button>`).join('')}</div><div class="jx-after"></div></div></section>`;
-      wireBar(); C.typeset($('.jx-q'));
+      wireBar(); C.typeset($('.jx-q')); tvIntro('⚽ ' + C.esc(T[cur].n), val + ' pts');
       const ring = $('.jx-ring .v'), rs = $('.jx-ring span');
-      if (SEC) every(() => { left = Math.max(0, left - 0.1); ring.style.strokeDashoffset = 283 * (1 - left / SEC); rs.textContent = Math.ceil(left); if (left <= 0) answer(-1); }, 100);
+      if (SEC) every(() => { left = Math.max(0, left - 0.1); ring.style.strokeDashoffset = 283 * (1 - left / SEC); rs.textContent = Math.ceil(left); hot(left); if (left <= 0) answer(-1); }, 100);
       function answer(k) {
         if (lock) return; lock = true; stop();
         const ok = k >= 0 && os[k].ok; $$('.jx-os button').forEach((x, j) => { if (os[j].ok) x.classList.add('ok'); if (j === k && !ok) x.classList.add('ko'); });
@@ -720,7 +728,7 @@ window.JEUX = (() => {
     // écran du tir : 6 zones (2 lignes × 3 colonnes) ; mauvaise réponse = tir raté
     function shoot(cur, allowed, val) {
       stop(); const M = shuffle([1, 1, 2, 2, 3, 3]); // multiplicateur de chaque zone, redistribué à chaque tir
-      app().innerHTML = `<section class="jx-stage jx-penst">${bar()}${head(cur)}<div class="jx-turn" style="--c:${COLORS[cur]}">${allowed ? '🎯 ' + C.esc(T[cur].n) + ' : ' + C.t('choisis où tirer !', 'اختر مكان التسديد !') : '😬 ' + C.t('Mauvaise réponse : tir raté !', 'جواب خاطئ : تسديدة ضائعة !')}</div>
+      app().innerHTML = `<section class="jx-stage tv jx-penst">${bar()}${head(cur)}<div class="jx-turn" style="--c:${COLORS[cur]}">${allowed ? '🎯 ' + C.esc(T[cur].n) + ' : ' + C.t('choisis où tirer !', 'اختر مكان التسديد !') : '😬 ' + C.t('Mauvaise réponse : tir raté !', 'جواب خاطئ : تسديدة ضائعة !')}</div>
         <div class="jx-pfield"><div class="jx-gbox"><div class="jx-net"></div>${[0, 1, 2, 3, 4, 5].map(z => `<button type="button" class="jx-zone m${M[z]}" data-z="${z}"${allowed ? '' : ' disabled'}><span>×${M[z]}</span><small>${val * M[z]}</small></button>`).join('')}
           <svg class="jx-keeper" viewBox="0 0 80 110"><circle cx="40" cy="16" r="12" fill="#f2c9a0"/><rect x="24" y="30" width="32" height="40" rx="8" fill="#facc15"/><path d="M24 36 L6 22 M56 36 L74 22" stroke="#facc15" stroke-width="9" stroke-linecap="round"/><circle cx="6" cy="20" r="7" fill="#16a34a"/><circle cx="74" cy="20" r="7" fill="#16a34a"/><path d="M30 70 L26 104 M50 70 L54 104" stroke="#1f2937" stroke-width="10" stroke-linecap="round"/></svg></div>
           <span class="jx-pball">⚽</span><div class="jx-presult" hidden></div></div></section>`;
@@ -782,7 +790,7 @@ window.JEUX = (() => {
     const ladder = (lvl, c) => `<ol class="cu-pyr" style="--c:${c}">${PTS.map((p, i) => `<li class="${i === lvl ? 'cur' : i < lvl ? 'done' : ''}${SAFE.includes(i) ? ' safe' : ''}"><i>${i + 1}</i><b>${p.toLocaleString('fr-FR')}</b></li>`).reverse().join('')}</ol>`;
     function intro() {
       stop(); if (k >= N) return podium('pyramide', T, sc, again);
-      app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, k)}<div class="jx-ready" style="--c:${COLORS[k]}"><p>🏆 ${C.t('Au sommet de la pyramide :', 'إلى قمة الهرم :')} ${PTS[11].toLocaleString('fr-FR')} pts</p><h1>${C.esc(T[k].n)}</h1>
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}${board(T, sc, k)}<div class="jx-ready" style="--c:${COLORS[k]}"><p>🏆 ${C.t('Au sommet de la pyramide :', 'إلى قمة الهرم :')} ${PTS[11].toLocaleString('fr-FR')} pts</p><h1>${C.esc(T[k].n)}</h1>
         <p>${C.t('Paliers assurés : marches 4 et 8. Vous pouvez vous arrêter à tout moment.', 'محطات آمنة : الدرجة 4 و8. يمكنكم التوقف في أي لحظة.')}</p><button type="button" class="jx-btn huge" id="start">▶ ${C.t('Grimper !', 'اصعدوا !')}</button></div></section>`;
       wireBar(); $('#start').addEventListener('click', () => climb({ f: 1, c: 1, a: 1 })); onKey(e => { if (e.key === 'Enter') climb({ f: 1, c: 1, a: 1 }); });
     }
@@ -790,13 +798,13 @@ window.JEUX = (() => {
       let lvl = 0;
       const ask = q0 => {
         stop(); const q = q0 || pickD(P, used, lvl < 4 ? 1 : lvl < 8 ? 2 : 3), os = opts(q); let left = SEC, lock = false;
-        app().innerHTML = `<section class="jx-stage cu-pyst">${bar()}<div class="cu-pywrap"><div class="cu-pyq" dir="ltr" lang="fr"><div class="jx-turnrow"><div class="jx-turn" style="--c:${COLORS[k]}"><b>${C.esc(T[k].n)}</b> · ${C.t('marche', 'الدرجة')} ${lvl + 1}/12 · ${PTS[lvl].toLocaleString('fr-FR')} pts</div>${ringH(SEC, COLORS[k])}</div>
+        app().innerHTML = `<section class="jx-stage tv cu-pyst">${bar()}<div class="cu-pywrap"><div class="cu-pyq" dir="ltr" lang="fr"><div class="jx-turnrow"><div class="jx-turn" style="--c:${COLORS[k]}"><b>${C.esc(T[k].n)}</b> · ${C.t('marche', 'الدرجة')} ${lvl + 1}/12 · ${PTS[lvl].toLocaleString('fr-FR')} pts</div>${ringH(SEC, COLORS[k])}</div>
           <div class="jx-q"><p class="jx-ch">${C.esc(q.ch || '')}</p><div class="jx-qt">${q.q}</div><div class="jx-os">${os.map((o, j) => `<button type="button" data-k="${j}"><i>${LET[j]}</i><span>${o.o}</span></button>`).join('')}</div><div class="jx-after"></div></div>
           <div class="cu-jok"><button type="button" data-j="f"${J.f ? '' : ' disabled'}>✂️ 50 : 50</button><button type="button" data-j="c"${J.c ? '' : ' disabled'}>🔄 ${C.t('Changer', 'تغيير')}</button><button type="button" data-j="a"${J.a ? '' : ' disabled'}>🙋 ${C.t('Aide de la classe (+20 s)', 'مساعدة القسم (+20 ث)')}</button>
           <button type="button" class="stop" id="stopb"${lvl ? '' : ' disabled'}>🛑 ${C.t('S’arrêter', 'التوقف')} (${lvl ? PTS[lvl - 1].toLocaleString('fr-FR') : 0} pts)</button></div></div>${ladder(lvl, COLORS[k])}</div></section>`;
-        wireBar(); C.typeset($('.cu-pyq'));
+        wireBar(); C.typeset($('.cu-pyq')); tvIntro(C.esc(T[k].n), C.t('Marche', 'الدرجة') + ' ' + (lvl + 1) + ' · ' + PTS[lvl].toLocaleString('fr-FR'));
         const ring = $('.jx-ring .v'), rs = $('.jx-ring span'); let tot = SEC;
-        if (SEC) every(() => { left = Math.max(0, left - 0.1); ring.style.strokeDashoffset = 283 * (1 - left / tot); rs.textContent = Math.ceil(left); if (left <= 0) answer(-1); }, 100);
+        if (SEC) every(() => { left = Math.max(0, left - 0.1); ring.style.strokeDashoffset = 283 * (1 - left / tot); rs.textContent = Math.ceil(left); hot(left); if (left <= 0) answer(-1); }, 100);
         // le professeur passe lui-même à la suite
         const nextB = (txt, f) => { const a = $('.jx-after'); a.insertAdjacentHTML('beforeend', `<button type="button" class="jx-btn big" id="nx">${txt} ›</button>`); $('#nx').addEventListener('click', f); onKey(e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }); };
         const end = (gain, msg) => { stop(); sc[k] = gain; $('.jx-after').innerHTML = `<p class="jx-e">${msg}</p>`; nextB(k + 1 < N ? C.t('Équipe suivante', 'الفريق الموالي') : C.t('Résultats', 'النتائج'), () => { k++; intro(); }); };
@@ -835,7 +843,7 @@ window.JEUX = (() => {
     function spin() {
       stop(); if (i >= NB * N) return podium('rouecult', T, sc, again);
       const cur = i % N, vals = S.map(() => [100, 200, 300][Math.floor(Math.random() * 3)]), dbl = Math.floor(Math.random() * n * 5);
-      app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, cur)}<div class="jx-turn" style="--c:${COLORS[cur]}">🎡 ${C.esc(T[cur].n)} · ${C.t('tour', 'دور')} ${Math.floor(i / N) + 1}/${NB}</div>
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}${board(T, sc, cur)}<div class="jx-turn" style="--c:${COLORS[cur]}">🎡 ${C.esc(T[cur].n)} · ${C.t('tour', 'دور')} ${Math.floor(i / N) + 1}/${NB}</div>
         <div class="cu-roue"><div class="cu-ptr">▼</div><div class="cu-wheel" style="background:conic-gradient(${S.map((c, j) => `${pal[j]} ${j * a}deg ${(j + 1) * a}deg`).join(',')})">${S.map((c, j) => `<span style="transform:rotate(${j * a + a / 2}deg)"><em>${c[1]}<small>${dbl === j ? '×2 (400)' : vals[j]}</small></em></span>`).join('')}</div>
         <button type="button" class="jx-btn huge" id="spin">🎡 ${C.t('Tourner la roue !', 'أدر العجلة !')}</button></div></section>`;
       wireBar();
@@ -852,12 +860,12 @@ window.JEUX = (() => {
     }
     function ask(cur, cat, tag, val) {
       stop(); const d = val <= 100 ? 1 : val <= 200 ? 2 : 3, q = pickD(Q(cat[0]), used, d), os = opts(q); let left = SEC, lock = false;
-      app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, cur)}
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}${board(T, sc, cur)}
         <div class="jx-turnrow"><div class="jx-turn" style="--c:${COLORS[cur]}">${cat[1]} ${C.esc(C.t(cat[2], cat[3]))} · <b>${tag === 'x2' ? '×2 ⇒ ' : ''}${val} pts</b></div>${ringH(SEC, COLORS[cur])}</div>
         <div class="jx-q" dir="ltr" lang="fr"><div class="jx-qt">${q.q}</div><div class="jx-os">${os.map((o, j) => `<button type="button" data-k="${j}"><i>${LET[j]}</i><span>${o.o}</span></button>`).join('')}</div><div class="jx-after"></div></div></section>`;
-      wireBar(); C.typeset($('.jx-q'));
+      wireBar(); C.typeset($('.jx-q')); tvIntro(cat[1] + ' ' + C.esc(C.t(cat[2], cat[3])), (tag ? '×2 · ' : '') + val + ' pts');
       const ring = $('.jx-ring .v'), rs = $('.jx-ring span');
-      if (SEC) every(() => { left = Math.max(0, left - 0.1); ring.style.strokeDashoffset = 283 * (1 - left / SEC); rs.textContent = Math.ceil(left); if (left <= 0) answer(-1); }, 100);
+      if (SEC) every(() => { left = Math.max(0, left - 0.1); ring.style.strokeDashoffset = 283 * (1 - left / SEC); rs.textContent = Math.ceil(left); hot(left); if (left <= 0) answer(-1); }, 100);
       function answer(j) {
         if (lock) return; lock = true; stop(); const ok = j >= 0 && os[j].ok;
         $$('.jx-os button').forEach((b, x) => { if (os[x].ok) b.classList.add('ok'); if (x === j && !ok) b.classList.add('ko'); });
@@ -886,7 +894,7 @@ window.JEUX = (() => {
     function secret() {
       stop(); if (i >= NB * N || i >= W.length) return podium('dessine', T, sc, again);
       const cur = i % N, w = W[i];
-      app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, cur)}<div class="jx-ready dw-ready" style="--c:${COLORS[cur]}"><p>🎨 ${C.t('Dessin', 'رسم')} ${i + 1} / ${Math.min(NB * N, W.length)}</p><h1>${C.esc(T[cur].n)}</h1>
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}${board(T, sc, cur)}<div class="jx-ready dw-ready" style="--c:${COLORS[cur]}"><p>🎨 ${C.t('Dessin', 'رسم')} ${i + 1} / ${Math.min(NB * N, W.length)}</p><h1>${C.esc(T[cur].n)}</h1>
         <p>${C.t('Un dessinateur vient au tableau. Les autres élèves ferment les yeux !', 'يأتي رسام إلى السبورة. التلاميذ الآخرون يغمضون أعينهم !')}</p>
         <button type="button" class="jx-btn big" id="see">👁 ${C.t('Voir le mot secret (dessinateur seulement)', 'أظهر الكلمة السرية (للرسام فقط)')}</button>
         <div class="dw-word" hidden><b>${C.esc(w[0])}</b>${AR(w[1])}</div>
@@ -898,7 +906,7 @@ window.JEUX = (() => {
     function draw(cur, w) {
       stop(); let left = SEC, done = false, color = '#111827', size = 6, erase = false;
       const cols = ['#111827', '#dc2626', '#2563eb', '#16a34a', '#d97706', '#8b5cf6'];
-      app().innerHTML = `<section class="jx-stage dw-stage">${bar()}<div class="dw-head">${board(T, sc, cur)}<div class="dw-time" style="--c:${COLORS[cur]}">⏱ <b>${SEC}</b> s</div></div>
+      app().innerHTML = `<section class="jx-stage tv dw-stage">${bar()}<div class="dw-head">${board(T, sc, cur)}<div class="dw-time" style="--c:${COLORS[cur]}">⏱ <b>${SEC}</b> s</div></div>
         <div class="dw-tools">${cols.map((c, k) => `<button type="button" class="dw-col${k ? '' : ' on'}" data-c="${c}" style="--k:${c}" aria-label="${c}"></button>`).join('')}
           <button type="button" class="dw-t" data-s="4">✎ ${C.t('fin', 'رفيع')}</button><button type="button" class="dw-t on" data-s="8">✎ ${C.t('moyen', 'متوسط')}</button><button type="button" class="dw-t" data-s="16">✎ ${C.t('épais', 'سميك')}</button>
           <button type="button" class="dw-t" data-e="1">🧽 ${C.t('Gomme', 'ممحاة')}</button><button type="button" class="dw-t" data-x="1">🗑 ${C.t('Effacer tout', 'مسح الكل')}</button></div>
@@ -961,7 +969,7 @@ window.JEUX = (() => {
       stop(); if (i >= I.length) return podium('quisuisje', T, sc, again);
       const it = I[i], tried = new Set(); let n = 1, t = i % N, shown = false;
       const title = it[0] === 'qui' ? `🕵️ ${C.t('Qui suis-je ?', 'من أنا ؟')}` : `🔎 ${C.t('Qu’est-ce que c’est ?', 'ما هذا ؟')}`;
-      app().innerHTML = `<section class="jx-stage">${bar()}<div class="qs-board">${board(T, sc, t)}</div><div class="jx-q qs-q" dir="ltr" lang="fr"><p class="jx-ch">${title} · ${i + 1}/${I.length} · <b class="qs-val"></b></p>
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}<div class="qs-board">${board(T, sc, t)}</div><div class="jx-q qs-q" dir="ltr" lang="fr"><p class="jx-ch">${title} · ${i + 1}/${I.length} · <b class="qs-val"></b></p>
         <ol class="qs-clues"></ol><div class="cu-ans" hidden></div><div class="cu-ctl"></div></div></section>`;
       wireBar();
       const ctl = $('.cu-ctl'), ans = $('.cu-ans'), brd = () => { $('.qs-board').innerHTML = board(T, sc, shown ? -1 : t); };
@@ -982,7 +990,7 @@ window.JEUX = (() => {
         });
         $('#rv').addEventListener('click', reveal);
       };
-      onKey(() => {}); paint(); idle();
+      onKey(() => {}); paint(); idle(); tvIntro(title, (i + 1) + ' / ' + I.length);
     }
     round();
   }
@@ -999,7 +1007,7 @@ window.JEUX = (() => {
     function round() {
       stop(); if (i >= R.length) return podium('buzzer', T, sc, again);
       const r = R[i], tried = new Set(); let t = i % N, shown = false;
-      app().innerHTML = `<section class="jx-stage">${bar()}<div class="qs-board">${board(T, sc, t)}</div><div class="jx-q cu-rid"><p class="jx-ch">🗣️ ${C.t('Devinette', 'لغز')} ${i + 1}/${R.length}</p><div class="jx-qt" dir="${r.l === 'ar' ? 'rtl' : 'ltr'}" lang="${r.l}">${C.esc(r.q)}</div>
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}<div class="qs-board">${board(T, sc, t)}</div><div class="jx-q cu-rid"><p class="jx-ch">🗣️ ${C.t('Devinette', 'لغز')} ${i + 1}/${R.length}</p><div class="jx-qt" dir="${r.l === 'ar' ? 'rtl' : 'ltr'}" lang="${r.l}">${C.esc(r.q)}</div>
         <div class="cu-ans" dir="${r.l === 'ar' ? 'rtl' : 'ltr'}" hidden></div><div class="cu-ctl"></div></div></section>`;
       wireBar();
       const ctl = $('.cu-ctl'), ans = $('.cu-ans'), brd = () => { $('.qs-board').innerHTML = board(T, sc, shown ? -1 : t); };
@@ -1012,7 +1020,7 @@ window.JEUX = (() => {
         $('#no').addEventListener('click', () => { beep('ko'); tried.add(t); if (tried.size >= N) return reveal(); t = (t + 1) % N; brd(); idle(); });
         $('#rv').addEventListener('click', reveal);
       };
-      onKey(() => {}); idle();
+      onKey(() => {}); idle(); tvIntro('🗣️ ' + C.t('Devinette', 'لغز'), (i + 1) + ' / ' + R.length);
     }
     round();
   }
@@ -1060,7 +1068,7 @@ window.JEUX = (() => {
     const R = K.T.map((n, j) => ({ n, s: K.tot[j], c: COLORS[j] })).sort((a, b) => a.s - b.s), max = Math.max(1, ...R.map(r => r.s)), N = R.length;
     const rank = r => R.filter(x => x.s > r.s).length + 1;
     let k = 0;
-    app().innerHTML = `<section class="jx-stage kc-stage">${bar()}<div class="kc-title"><p>🏁 ${C.esc(K.nom)}</p><h1>${C.t('Les résultats !', 'النتائج !')}</h1></div>
+    app().innerHTML = `<section class="jx-stage tv kc-stage">${bar()}<div class="kc-title"><p>🏁 ${C.esc(K.nom)}</p><h1>${C.t('Les résultats !', 'النتائج !')}</h1></div>
       <div class="kc-rows">${R.map((r, i) => `<div class="kc-row" data-i="${i}" style="--c:${r.c}"><span class="kc-rk">${N - i}</span><div class="kc-bar"><i></i><b>?</b></div><strong>?</strong></div>`).reverse().join('')}</div>
       <p class="kc-say"></p><div class="kc-ctl"><button type="button" class="jx-btn huge" id="knext">🥁 ${C.t('Révéler', 'أعلن')} ${C.t('la', 'المرتبة')} ${N}${N === 1 ? C.t('re', '') : C.t('e', '')} ${C.t('place', '')}</button></div></section>`;
     wireBar();
@@ -1091,7 +1099,7 @@ window.JEUX = (() => {
     function round() {
       stop(); if (sc[0] >= GOAL || sc[1] >= GOAL) return duoWin('duo', names, sc, again);
       const q = P[qi++ % P.length], os = opts(q), out = [false, false]; let done = false;
-      app().innerHTML = `<section class="jx-stage">${bar()}<div class="jx-mid" dir="ltr" lang="fr"><p class="jx-ch">${C.esc(q.ch || '')} · ${C.t('premier à', 'الأول إلى')} ${GOAL}</p><div class="jx-qt">${q.q}</div></div>
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}<div class="jx-mid" dir="ltr" lang="fr"><p class="jx-ch">${C.esc(q.ch || '')} · ${C.t('premier à', 'الأول إلى')} ${GOAL}</p><div class="jx-qt">${q.q}</div></div>
         <div class="jx-duo">${[0, 1].map(k => `<div class="jx-side" style="--c:${PC[k]}">${sideHead(names, k, sc[k])}<div class="jx-sos">${os.map((o, j) => `<button type="button" data-k="${k}" data-j="${j}"><i>${LET[j]}</i><span>${o.o}</span></button>`).join('')}</div></div>`).join('')}</div></section>`;
       wireBar(); C.typeset(app());
       const hit = (k, j) => {
@@ -1109,7 +1117,7 @@ window.JEUX = (() => {
   // 🪢 Tir à la corde : questions indépendantes, la corde bouge
   function cordePlay(P, names, again) {
     const N = 5; let pos = 0; const sc = [0, 0]; full(true);
-    app().innerHTML = `<section class="jx-stage">${bar()}<div class="jx-rope"><span class="jx-camp l" style="--c:${PC[0]}">${C.esc(names[0])}</span><div class="jx-track"><i class="jx-line"></i><b class="jx-knot">🪢</b><em class="jx-mark l"></em><em class="jx-mark r"></em></div><span class="jx-camp r" style="--c:${PC[1]}">${C.esc(names[1])}</span></div>
+    app().innerHTML = `<section class="jx-stage tv tv">${bar()}<div class="jx-rope"><span class="jx-camp l" style="--c:${PC[0]}">${C.esc(names[0])}</span><div class="jx-track"><i class="jx-line"></i><b class="jx-knot">🪢</b><em class="jx-mark l"></em><em class="jx-mark r"></em></div><span class="jx-camp r" style="--c:${PC[1]}">${C.esc(names[1])}</span></div>
       <div class="jx-duo">${[0, 1].map(k => `<div class="jx-side" style="--c:${PC[k]}">${sideHead(names, k, 0)}<div class="jx-sbox"></div></div>`).join('')}</div></section>`;
     wireBar();
     const knot = $('.jx-knot'), boxes = $$('.jx-sbox');
@@ -1125,7 +1133,7 @@ window.JEUX = (() => {
   // 🚀 Course de fusées
   function fuseesPlay(P, names, again) {
     const GOAL = 8, h = [0, 0]; full(true);
-    app().innerHTML = `<section class="jx-stage">${bar()}<div class="jx-duo">${[0, 1].map(k => `<div class="jx-side rk" style="--c:${PC[k]}">${sideHead(names, k, 0 + ' / ' + GOAL)}<div class="jx-race"><div class="jx-sky"><b class="jx-rocket">🚀</b><i class="jx-moon">🌕</i></div><div class="jx-sbox"></div></div></div>`).join('')}</div></section>`;
+    app().innerHTML = `<section class="jx-stage tv tv">${bar()}<div class="jx-duo">${[0, 1].map(k => `<div class="jx-side rk" style="--c:${PC[k]}">${sideHead(names, k, 0 + ' / ' + GOAL)}<div class="jx-race"><div class="jx-sky"><b class="jx-rocket">🚀</b><i class="jx-moon">🌕</i></div><div class="jx-sbox"></div></div></div>`).join('')}</div></section>`;
     wireBar();
     const boxes = $$('.jx-sbox'), rk = $$('.jx-rocket');
     const ask = k => sideQuestion(boxes[k], mixQ(P), k, ok => {
@@ -1147,7 +1155,7 @@ window.JEUX = (() => {
       if (VF.test(strip(q.q))) { qq = q.q.replace(VF, ''); prop = ''; truth = /^(Vrai|صحيح)$/.test(strip(q.o[q.r])); }
       else { truth = Math.random() < 0.5; others = q.o.filter((_, i) => i !== q.r); prop = truth ? q.o[q.r] : others[Math.floor(Math.random() * others.length)]; qq = q.q; }
       let done = false;
-      app().innerHTML = `<section class="jx-stage">${bar()}<div class="jx-mid" dir="ltr" lang="fr"><p class="jx-ch">${C.t('Vrai ou faux ?', 'صحيح أم خطأ ؟')} · ${C.t('premier à', 'الأول إلى')} ${GOAL}</p>${q.ch ? `<p class="jx-ch">${C.esc(q.ch)}</p>` : ''}<div class="jx-qt">${qq}${prop ? ` <span class="jx-prop">${prop}</span>` : ''}</div><div class="jx-after"></div></div>
+      app().innerHTML = `<section class="jx-stage tv tv">${bar()}<div class="jx-mid" dir="ltr" lang="fr"><p class="jx-ch">${C.t('Vrai ou faux ?', 'صحيح أم خطأ ؟')} · ${C.t('premier à', 'الأول إلى')} ${GOAL}</p>${q.ch ? `<p class="jx-ch">${C.esc(q.ch)}</p>` : ''}<div class="jx-qt">${qq}${prop ? ` <span class="jx-prop">${prop}</span>` : ''}</div><div class="jx-after"></div></div>
         <div class="jx-duo">${[0, 1].map(k => `<div class="jx-side" style="--c:${PC[k]}">${sideHead(names, k, sc[k])}<div class="jx-vf"><button type="button" class="v" data-k="${k}" data-v="1">✔ ${C.t('VRAI', 'صحيح')}</button><button type="button" class="f" data-k="${k}" data-v="0">✘ ${C.t('FAUX', 'خطأ')}</button></div></div>`).join('')}</div></section>`;
       wireBar(); C.typeset(app());
       const hit = (k, v) => {
