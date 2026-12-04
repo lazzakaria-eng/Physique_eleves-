@@ -1521,3 +1521,6 @@ g.lb-hl { filter: drop-shadow(0 0 6px #f59e0b); }
 .tv-intro b { font-size: clamp(40px, 9vh, 110px); font-weight: 900; line-height: 1; letter-spacing: .03em; text-shadow: 0 4px 30px rgba(0, 0, 0, .4); }
 @keyframes tvsweep { 0% { transform: translateX(-100%) skewX(-12deg); opacity: 0; } 25%, 70% { transform: none; opacity: 1; } 100% { transform: translateX(100%) skewX(12deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .jx-stage.tv::before, .jx-stage.tv::after, .jx-stage.tv .jx-q::before, .jx-stage.tv .jx-team.on { animation: none; } .jx-stage.tv .jx-q, .jx-stage.tv .jx-qt, .jx-stage.tv .jx-os button { animation: none; } }
+.kc-games { margin: 10px 0 22px; } .kc-games h2 small { font-size: .55em; font-weight: 600; color: var(--mute); margin-inline-start: 8px; }
+.kc-gh { margin: 16px 0 8px; font-size: 1.05rem; }
+.kc-done { font-style: normal; font-weight: 800; color: #16a34a; background: #dcfce7; border-radius: 999px; padding: 2px 8px; }
