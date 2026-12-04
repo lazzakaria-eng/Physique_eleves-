@@ -1046,7 +1046,8 @@ window.JEUX = (() => {
       <div class="kc-teams">${K.T.map((n, j) => `<div class="kc-team" style="--c:${COLORS[j]}"><b>${C.esc(n)}</b><span class="kc-lock">🔒 ? ? ?</span>
         <div class="kc-bonus"><button type="button" data-j="${j}" data-v="-5">−5</button><button type="button" data-j="${j}" data-v="5">+5</button><button type="button" data-j="${j}" data-v="10">+10</button><button type="button" data-j="${j}" data-v="20">+20</button></div></div>`).join('')}</div>
       <p class="jx-note">${C.t('Boutons ±: points bonus ou pénalité (comportement, épreuve sur papier…). Ils sont ajoutés en secret.', 'أزرار ± : نقاط إضافية أو عقوبة (السلوك، اختبار كتابي…). تضاف في السر.')}</p>
-      <div class="kc-acts"><a class="jx-btn big ghost" href="#/jeux">🎮 ${C.t('Lancer un jeu', 'ابدأ لعبة')}</a><button type="button" class="jx-btn huge" id="krev">🥁 ${C.t('Révéler les résultats', 'أعلن النتائج')}</button></div>
+      <div class="kc-acts"><button type="button" class="jx-btn huge" id="krev">🥁 ${C.t('Révéler les résultats', 'أعلن النتائج')}</button></div>
+      ${kcGames(K)}
       <section class="jx-card"><h2>📜 ${C.t('Manches jouées', 'الجولات الملعوبة')} (${K.log.length})</h2>
         ${K.log.length ? `<ol class="kc-log">${K.log.map(r => `<li><b>${C.esc(r.g === 'bonus' ? C.t('Bonus / pénalité', 'مكافأة / عقوبة') : gName(r.g))}</b><small>${r.h}</small></li>`).join('')}</ol>` : `<p class="jx-note">${C.t('Aucune manche pour l’instant : lancez un jeu par équipes.', 'لا جولة بعد : ابدأ لعبة فرق.')}</p>`}
         ${K.log.length ? `<button type="button" class="jx-btn ghost" id="kundo">↶ ${C.t('Annuler la dernière manche', 'ألغ آخر جولة')}</button>` : ''}</section>
@@ -1060,6 +1061,17 @@ window.JEUX = (() => {
     const undo = $('#kundo'); if (undo) undo.addEventListener('click', () => { if (!confirm(C.t('Annuler la dernière manche ?', 'إلغاء آخر جولة ؟'))) return; const K2 = concours(), r = K2.log.pop(); r.a.forEach((p, j) => { K2.tot[j] -= p; }); put('jx-concours', K2); concoursPage(); });
     $('#kend').addEventListener('click', () => { if (!confirm(C.t('Clôturer la compétition ? Les points seront effacés.', 'إغلاق المسابقة ؟ ستمسح النقاط.'))) return; put('jx-concours', null); hub(); location.hash = '#/jeux'; });
     $('#krev').addEventListener('click', () => reveal(concours()));
+  }
+  // jeux qui comptent pour la compétition (tous les jeux par équipes) ; ×N = déjà joué N fois
+  function kcGames(K) {
+    const n = id => id === 'penaltycult' ? 0 : K.log.filter(r => r.g === id).length; // les deux tirs au but sont enregistrés sous « penalty »
+    const tile = g => `<a class="jx-game tilt ${g[6]}" href="#/jeux/${g[0]}"><span class="jx-ic">${g[1]}</span><b>${C.t(g[2], g[3])}</b><span>${C.t(g[4], g[5])}</span><span class="jx-meta">${n(g[0]) ? `<small class="kc-done">✔ ×${n(g[0])}</small>` : ''}<em>${C.t('Lancer', 'ابدأ')} ›</em></span></a>`;
+    const grp = (t, L) => L.length ? `<h3 class="kc-gh">${t}</h3><div class="jx-games">${L.map(tile).join('')}</div>` : '';
+    return `<section class="kc-games"><h2>🎮 ${C.t('Jeux de la compétition', 'ألعاب المسابقة')} <small>${C.t('chaque partie terminée ajoute ses points', 'كل لعبة تنتهي تضيف نقاطها')}</small></h2>
+      ${grp('📚 ' + C.t('Questions du cours', 'أسئلة الدروس'), GAMES)}
+      ${window.CULTURE ? grp('🌍 ' + C.t('Culture générale & devinettes', 'الثقافة العامة والألغاز'), CULT) : ''}
+      ${window.DEFIS ? grp('🏁 ' + C.t('Défis de classe', 'تحديات القسم'), DEFIS.list) : ''}
+      <p class="jx-note">${C.t('Les jeux à 2 joueurs ne comptent pas : ils opposent deux élèves, pas les équipes.', 'ألعاب اللاعبين لا تحتسب : فيها تلميذان وليس الفرق.')}</p></section>`;
   }
   // la grande révélation : du dernier au premier, roulement de tambour, compteur qui monte
   function drum(ms) { const t0 = Date.now(); let d = 220; const go = () => { if (Date.now() - t0 > ms) return; beep('tick'); d = Math.max(45, d * .86); later(go, d); }; go(); }
