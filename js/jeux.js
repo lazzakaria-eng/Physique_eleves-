@@ -128,6 +128,7 @@ window.JEUX = (() => {
   async function getQ() { return MODE === 'culture' && window.CULTURE ? CULTURE.gen(CATS_SEL, 500) : pool(CHS); }
   function catPicker() {
     const ALLC = window.CULTURE ? CULTURE.CATS : []; let chosen = (get('jx-cult-cats', null) || ALLC.map(c => c[0])).filter(x => ALLC.some(c => c[0] === x));
+    const known = get('jx-cult-known', null); if (known) ALLC.forEach(c => { if (!known.includes(c[0]) && !chosen.includes(c[0])) chosen.push(c[0]); }); put('jx-cult-known', ALLC.map(c => c[0]));
     const html = `<div class="jx-chp jx-catp"><div class="jx-chp-h"><b>🌍 ${C.t('Thèmes de culture générale', 'مواضيع الثقافة العامة')}</b><span class="jx-cat-n"></span></div><div class="jx-cat-list"></div>
       <div class="jx-cat-acts"><button type="button" data-a="all">✔ ${C.t('Tous les thèmes', 'كل المواضيع')}</button><button type="button" data-a="none">✕ ${C.t('Aucun', 'لا شيء')}</button></div></div>`;
     const paint = () => {
@@ -231,6 +232,9 @@ window.JEUX = (() => {
     ['vraifaux', '✅', 'Vrai ou faux réflexe', 'صحيح أم خطأ', 'Une affirmation au centre : le plus rapide à répondre juste marque. Une erreur donne le point à l’adversaire !', 'عبارة في الوسط : الأسرع بالجواب الصحيح يربح. الخطأ يمنح النقطة للخصم !', 'd4'],
   ];
   const CULT = [
+    ['penaltycult', '⚽', 'Tirs au but — culture générale', 'ضربات الجزاء — الثقافة العامة', 'Bonne réponse = droit de tirer face au gardien. Choisissez les thèmes : intelligence mathématique, savants, physique TC…', 'جواب صحيح = حق التسديد أمام الحارس. اختاروا المواضيع: الذكاء الرياضي، العلماء، فيزياء الجذع المشترك…', 'g2'],
+    ['dessine', '🎨', 'Dessine et devine', 'ارسم وخمّن', 'Un élève dessine au tableau le mot secret, son équipe doit le deviner avant la fin du temps. Les autres peuvent voler les points !', 'تلميذ يرسم الكلمة السرية على السبورة وفريقه يخمنها قبل انتهاء الوقت. الفرق الأخرى يمكنها سرقة النقاط !', 'g6'],
+    ['quisuisje', '🕵️', 'Qui suis-je ? Qu’est-ce que c’est ?', 'من أنا ؟ ما هذا ؟', 'Savants, objets et phénomènes : 5 indices du plus difficile au plus facile. Plus vous trouvez tôt, plus vous gagnez !', 'علماء وأشياء وظواهر : 5 مؤشرات من الأصعب إلى الأسهل. كلما وجدتم مبكرا ربحتم أكثر !', 'g7'],
     ['pyramide', '🏆', 'La pyramide des champions', 'هرم الأبطال', '12 marches de plus en plus difficiles, 3 jokers (50:50, changer, aide de la classe). Une erreur : on redescend au palier !', '12 درجة تزداد صعوبة و3 مساعدات. خطأ واحد : تنزل إلى آخر محطة آمنة !', 'g1'],
     ['rouecult', '🎡', 'La roue des thèmes', 'عجلة المواضيع', 'La roue choisit le thème et la valeur (100, 200, 300… ou ×2). Bonne réponse = les points !', 'العجلة تختار الموضوع والقيمة. جواب صحيح = النقاط !', 'g3'],
     ['buzzer', '🔔', 'Le buzzer des devinettes', 'جرس الألغاز', 'Des devinettes en français et en arabe : la première équipe qui buzze répond à voix haute, le professeur valide.', 'ألغاز بالفرنسية والعربية : أول فريق يضغط على الجرس يجيب، والأستاذ يحكم.', 'g6'],
@@ -594,7 +598,7 @@ window.JEUX = (() => {
     $('#go').addEventListener('click', async () => {
       const names = [$('#n1').value.trim() || nm[0], $('#n2').value.trim() || nm[1]]; put('jx-duo', names);
       CHS = cp.get(); if (ct) CATS_SEL = ct.get(); MODE = sb ? sb.mode() : 'cours'; $('#go').disabled = true; $('#go').textContent = C.t('Chargement…', 'جار التحميل…');
-      const P = (await getQ()).filter(q => q.o.length >= 2 && q.o.length <= 4 && String(q.q).length < 260);
+      const P = (await getQ()).filter(q => q.o.length >= 2 && q.o.length <= 4 && String(q.qf || q.q).length < 260);
       const run = () => ({ duo: duoPlay, corde: cordePlay, fusees: fuseesPlay, vraifaux: vfPlay, foot: footPlay })[g](shuffle(P), names, run); run();
     });
   }
@@ -655,13 +659,13 @@ window.JEUX = (() => {
   }
 
   /* ---------- 🥅 Tirs au but (équipes) ---------- */
-  function penaltySetup() {
-    setup('penalty', sel('nb', C.t('Tirs par équipe', 'تسديدات لكل فريق'), [['3', '3'], ['5', '5'], ['7', '7']], '5') + sel('sec', C.t('Temps pour répondre', 'الوقت للإجابة'), [['20', '20 s'], ['30', '30 s'], ['45', '45 s']], '30')
+  function penaltySetup(id) {
+    setup(id || 'penalty', sel('nb', C.t('Tirs par équipe', 'تسديدات لكل فريق'), [['3', '3'], ['5', '5'], ['7', '7']], '5') + sel('sec', C.t('Temps pour répondre', 'الوقت للإجابة'), [['20', '20 s'], ['30', '30 s'], ['45', '45 s']], '30')
       + sel('gk', C.t('Gardien', 'الحارس'), [['1', C.t('débutant', 'مبتدئ')], ['2', C.t('normal', 'عادي')], ['3', C.t('champion', 'بطل')]], '2'), async () => {
       const nb = +$('#nb').value, sec = +$('#sec').value, gk = +$('#gk').value, P = await getQ();
       if (!P.length) throw new Error('aucune question');
       const run = () => penaltyPlay(shuffle(P), nb, sec, gk, run); run();
-    }, true);
+    }, id === 'penaltycult' ? 'culture' : true);
   }
   function penaltyPlay(P, NB, SEC, GK, again) {
     const T = teams(), N = T.length, sc = T.map(() => 0), shots = T.map(() => []); let i = 0, qi = 0; full(true);
@@ -822,6 +826,112 @@ window.JEUX = (() => {
     spin();
   }
 
+  /* 🎨 Dessine et devine : un dessinateur au tableau, son équipe devine (les autres peuvent voler) */
+  const AR = t => `<span class="cu-ar" dir="rtl" lang="ar">${t}</span>`;
+  function dessinSetup() {
+    setup('dessine', sel('th', C.t('Mots à dessiner', 'الكلمات'), [['mix', C.t('Mélange', 'مزيج')], ['sci', C.t('Physique-chimie', 'الفيزياء والكيمياء')], ['cult', C.t('Culture générale', 'الثقافة العامة')]], 'mix')
+      + sel('nb', C.t('Dessins par équipe', 'رسوم لكل فريق'), [['2', '2'], ['3', '3'], ['4', '4']], '2')
+      + sel('sec', C.t('Temps pour dessiner', 'وقت الرسم'), [['60', '60 s'], ['90', '90 s'], ['120', '120 s']], '90'), async () => {
+      const th = $('#th').value, nb = +$('#nb').value, sec = +$('#sec').value, W = (window.CULTURE_PLUS || { dessin: [] }).dessin.filter(w => th === 'mix' || w[2] === th);
+      const run = () => dessinPlay(shuffle(W), nb, sec, run); run();
+    }, false);
+  }
+  function dessinPlay(W, NB, SEC, again) {
+    const T = teams(), N = T.length, sc = T.map(() => 0); let i = 0; full(true);
+    function secret() {
+      stop(); if (i >= NB * N || i >= W.length) return podium('dessine', T, sc, again);
+      const cur = i % N, w = W[i];
+      app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, cur)}<div class="jx-ready dw-ready" style="--c:${COLORS[cur]}"><p>🎨 ${C.t('Dessin', 'رسم')} ${i + 1} / ${Math.min(NB * N, W.length)}</p><h1>${C.esc(T[cur].n)}</h1>
+        <p>${C.t('Un dessinateur vient au tableau. Les autres élèves ferment les yeux !', 'يأتي رسام إلى السبورة. التلاميذ الآخرون يغمضون أعينهم !')}</p>
+        <button type="button" class="jx-btn big" id="see">👁 ${C.t('Voir le mot secret (dessinateur seulement)', 'أظهر الكلمة السرية (للرسام فقط)')}</button>
+        <div class="dw-word" hidden><b>${C.esc(w[0])}</b>${AR(w[1])}</div>
+        <button type="button" class="jx-btn huge" id="draw" hidden>✏️ ${C.t('J’ai retenu : on dessine !', 'حفظتها : لنرسم !')}</button></div></section>`;
+      wireBar();
+      $('#see').addEventListener('click', () => { $('#see').hidden = true; $('.dw-word').hidden = false; $('#draw').hidden = false; });
+      $('#draw').addEventListener('click', () => draw(cur, w));
+    }
+    function draw(cur, w) {
+      stop(); let left = SEC, done = false, color = '#111827', size = 6, erase = false;
+      const cols = ['#111827', '#dc2626', '#2563eb', '#16a34a', '#d97706', '#8b5cf6'];
+      app().innerHTML = `<section class="jx-stage dw-stage">${bar()}<div class="dw-head">${board(T, sc, cur)}<div class="dw-time" style="--c:${COLORS[cur]}">⏱ <b>${SEC}</b> s</div></div>
+        <div class="dw-tools">${cols.map((c, k) => `<button type="button" class="dw-col${k ? '' : ' on'}" data-c="${c}" style="--k:${c}" aria-label="${c}"></button>`).join('')}
+          <button type="button" class="dw-t" data-s="4">✎ ${C.t('fin', 'رفيع')}</button><button type="button" class="dw-t on" data-s="8">✎ ${C.t('moyen', 'متوسط')}</button><button type="button" class="dw-t" data-s="16">✎ ${C.t('épais', 'سميك')}</button>
+          <button type="button" class="dw-t" data-e="1">🧽 ${C.t('Gomme', 'ممحاة')}</button><button type="button" class="dw-t" data-x="1">🗑 ${C.t('Effacer tout', 'مسح الكل')}</button></div>
+        <div class="dw-board"><canvas></canvas><p class="dw-rule">${C.t('Interdit : écrire des lettres, des chiffres ou parler !', 'ممنوع : كتابة حروف أو أرقام أو الكلام !')}</p></div>
+        <div class="dw-found"><span>${C.t('Qui a trouvé ?', 'من وجد ؟')}</span>${T.map((t, k) => `<button type="button" data-k="${k}" style="--c:${COLORS[k]}">✔ ${C.esc(t.n)}<small>${k === cur ? '+10' : C.t('vol +5', 'سرقة +5')}</small></button>`).join('')}<button type="button" class="none" data-k="-1">⏭ ${C.t('Personne', 'لا أحد')}</button></div></section>`;
+      wireBar();
+      const cv = $('.dw-board canvas'), box = $('.dw-board'), g = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+      const fit = () => { const im = cv.width ? g.getImageData(0, 0, cv.width, cv.height) : null; cv.width = box.clientWidth * dpr; cv.height = box.clientHeight * dpr; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); if (im) g.putImageData(im, 0, 0); };
+      fit(); const ro = new ResizeObserver(fit); ro.observe(box); hook(() => ro.disconnect());
+      let last = null;
+      const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+      cv.addEventListener('pointerdown', e => { if (done) return; cv.setPointerCapture(e.pointerId); last = pt(e); g.beginPath(); g.fillStyle = erase ? '#fff' : color; g.arc(last[0], last[1], (erase ? size * 3 : size) * dpr / 2, 0, 7); g.fill(); });
+      cv.addEventListener('pointermove', e => { if (!last || done) return; const p = pt(e); g.strokeStyle = erase ? '#fff' : color; g.lineWidth = (erase ? size * 3 : size) * dpr; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(...last); g.lineTo(...p); g.stroke(); last = p; });
+      const up = () => { last = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+      $$('.dw-col').forEach(b => b.addEventListener('click', () => { color = b.dataset.c; erase = false; $$('.dw-col, [data-e]').forEach(x => x.classList.toggle('on', x === b)); }));
+      $$('[data-s]').forEach(b => b.addEventListener('click', () => { size = +b.dataset.s; $$('[data-s]').forEach(x => x.classList.toggle('on', x === b)); }));
+      $('[data-e]').addEventListener('click', e => { erase = true; $$('.dw-col, [data-e]').forEach(x => x.classList.toggle('on', x === e.currentTarget)); });
+      $('[data-x]').addEventListener('click', () => { g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); });
+      const tm = $('.dw-time b');
+      every(() => {
+        if (done) return; left = Math.max(0, left - 0.1); tm.textContent = Math.ceil(left);
+        if (left <= 10) $('.dw-time').classList.add('hot');
+        if (left <= 0) { done = true; beep('whistle'); const b = $(`.dw-found [data-k="${cur}"]`); if (b) b.disabled = true; $('.dw-time').innerHTML = '⏰ ' + C.t('Temps écoulé : les autres équipes peuvent voler !', 'انتهى الوقت : الفرق الأخرى يمكنها السرقة !'); }
+      }, 100);
+      $$('.dw-found button').forEach(b => b.addEventListener('click', () => {
+        const k = +b.dataset.k; stop(); done = true;
+        if (k >= 0) { sc[k] += k === cur ? 10 : 5; beep('ok'); confetti(); } else beep('ko');
+        $('.dw-found').innerHTML = `<div class="dw-reveal"><span>${C.t('Le mot était :', 'الكلمة كانت :')}</span> <b>${C.esc(w[0])}</b>${AR(w[1])}</div><button type="button" class="jx-btn big" id="nx">${C.t('Dessin suivant', 'الرسم التالي')} ›</button>`;
+        $('.jx-board').outerHTML = board(T, sc, cur);
+        $('#nx').addEventListener('click', () => { i++; secret(); });
+      }));
+    }
+    secret();
+  }
+
+  /* 🕵️ Qui suis-je ? Qu’est-ce que c’est ? : 5 indices, 10 → 2 points */
+  function quiSetup() {
+    setup('quisuisje', sel('ty', C.t('Énigmes', 'الألغاز'), [['mix', C.t('Mélange', 'مزيج')], ['qui', C.t('Qui suis-je ? (personnes)', 'من أنا ؟ (أشخاص)')], ['quoi', C.t('Qu’est-ce que c’est ? (objets, phénomènes)', 'ما هذا ؟ (أشياء وظواهر)')]], 'mix')
+      + sel('nb', C.t('Nombre d’énigmes', 'عدد الألغاز'), [['6', '6'], ['10', '10'], ['15', '15']], '10'), async () => {
+      const ty = $('#ty').value, nb = +$('#nb').value, I = (window.CULTURE_PLUS || { qui: [] }).qui.filter(x => ty === 'mix' || x[0] === ty);
+      const run = () => quiPlay(shuffle(I).slice(0, nb), run); run();
+    }, false);
+  }
+  function quiPlay(I, again) {
+    const T = teams(), N = T.length, sc = T.map(() => 0), VAL = [10, 8, 6, 4, 2]; let i = 0; full(true);
+    function round() {
+      stop(); if (i >= I.length) return podium('quisuisje', T, sc, again);
+      const it = I[i], out = new Set(); let n = 1, who = -1, shown = false;
+      const title = it[0] === 'qui' ? `🕵️ ${C.t('Qui suis-je ?', 'من أنا ؟')}` : `🔎 ${C.t('Qu’est-ce que c’est ?', 'ما هذا ؟')}`;
+      app().innerHTML = `<section class="jx-stage">${bar()}${board(T, sc, -1)}<div class="jx-q qs-q" dir="ltr" lang="fr"><p class="jx-ch">${title} · ${i + 1}/${I.length} · <b class="qs-val"></b></p>
+        <ol class="qs-clues"></ol><div class="cu-ans" hidden></div><div class="cu-ctl"></div></div>
+        <div class="cu-buzz">${T.map((t, k) => `<button type="button" data-k="${k}" style="--c:${COLORS[k]}">🔔 ${C.esc(t.n)}<small>${C.t('touche', 'زر')} ${k + 1}</small></button>`).join('')}</div></section>`;
+      wireBar();
+      const ctl = $('.cu-ctl'), ans = $('.cu-ans');
+      const paint = () => {
+        $('.qs-clues').innerHTML = it[3].slice(0, n).map((c, k) => `<li class="${k === n - 1 ? 'new' : ''}"><span>${C.esc(c[0])}</span>${AR(C.esc(c[1]))}</li>`).join('');
+        $('.qs-val').textContent = shown ? '' : C.t(`indice ${n}/5 · ${VAL[n - 1]} pts`, `المؤشر ${n}/5 · ${VAL[n - 1]} نقط`);
+      };
+      const reveal = () => { shown = true; n = 5; paint(); ans.hidden = false; ans.innerHTML = `💡 ${C.esc(it[1])}${AR(C.esc(it[2]))}`; ctl.innerHTML = `<button type="button" class="jx-btn big" id="nx">${C.t('Énigme suivante', 'اللغز التالي')} ›</button>`; $('#nx').addEventListener('click', () => { i++; round(); }); };
+      const idle = () => {
+        ctl.innerHTML = (n < 5 ? `<button type="button" class="jx-btn big" id="more">➕ ${C.t('Indice suivant', 'المؤشر التالي')}</button>` : '') + `<button type="button" class="jx-btn ghost" id="rv">👁 ${C.t('Montrer la réponse', 'أظهر الجواب')}</button>`;
+        const m = $('#more'); if (m) m.addEventListener('click', () => { n++; out.clear(); $$('.cu-buzz button').forEach(b => b.classList.remove('out')); beep('tick'); paint(); idle(); });
+        $('#rv').addEventListener('click', reveal);
+      };
+      const buzz = k => {
+        if (who >= 0 || shown || out.has(k)) return; who = k; beep('whistle');
+        $$('.cu-buzz button').forEach((b, x) => b.classList.toggle('on', x === k));
+        ctl.innerHTML = `<p class="cu-who" style="--c:${COLORS[k]}">🔔 ${C.esc(T[k].n)} ${C.t('répond !', 'تجيب !')}</p><button type="button" class="jx-btn big ok" id="yes">✔ ${C.t('Juste', 'صحيح')} (+${VAL[n - 1]})</button><button type="button" class="jx-btn big ko" id="no">✘ ${C.t('Faux (−2)', 'خطأ (−2)')}</button>`;
+        $('#yes').addEventListener('click', () => { sc[k] += VAL[n - 1]; beep('ok'); confetti(); $('.jx-board').outerHTML = board(T, sc, k); reveal(); });
+        $('#no').addEventListener('click', () => { sc[k] -= 2; beep('ko'); out.add(k); const b = $$('.cu-buzz button')[k]; b.classList.add('out'); b.classList.remove('on'); $('.jx-board').outerHTML = board(T, sc, -1); who = -1; if (out.size >= N && n >= 5) reveal(); else idle(); });
+      };
+      $$('.cu-buzz button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); buzz(+b.dataset.k); }));
+      onKey(e => { const k = '1234'.indexOf(e.key); if (k >= 0 && k < N) buzz(k); else if (e.key === 'Enter' && shown) { i++; round(); } });
+      paint(); idle();
+    }
+    round();
+  }
+
   /* 🔔 Le buzzer des devinettes (réponse orale, le professeur valide) */
   function buzzerSetup() {
     setup('buzzer', sel('lg', C.t('Langue des devinettes', 'لغة الألغاز'), [['both', C.t('français et arabe', 'الفرنسية والعربية')], ['fr', 'français'], ['ar', 'العربية']], 'both')
@@ -939,6 +1049,6 @@ window.JEUX = (() => {
     init(ctx) { C = ctx; },
     stop() { stop(); document.body.classList.remove('jx-full'); },
     api: { pool: chs => pool(chs), ctx: () => C, bar: () => bar(), wireBar: () => wireBar(), full, beep, confetti, onKey, later, every, hook: f => hooks.push(f), duoWin: (g, n, sc, a) => duoWin(g, n, sc, a), duoNames: () => duoNames(), put, get, PC: ['#2563eb', '#dc2626'], C: () => C, teams: () => teams(), COLORS, podium: (g, T, sc, a) => podium(g, T, sc, a), stopTimers: () => stop() },
-    page(sub) { stop(); if (window.DEFIS && DEFIS.list.some(g => g[0] === sub)) return DEFIS.page(sub); if (window.JEUX3D && JEUX3D.list.some(g => g[0] === sub)) return JEUX3D.page(sub); ({ match: matchSetup, duel: matchSetup, chrono: chronoSetup, memory: memorySetup, unites: unitesSetup, enigmes: enigmesSetup, defis: defisSetup, intrus: intrusSetup, mots: motsSetup, penalty: penaltySetup, pyramide: pyramideSetup, rouecult: roueSetup, buzzer: buzzerSetup }[sub] || (DUO.some(g => g[0] === sub) ? () => duoSetup(sub) : hub))(); },
+    page(sub) { stop(); if (window.DEFIS && DEFIS.list.some(g => g[0] === sub)) return DEFIS.page(sub); if (window.JEUX3D && JEUX3D.list.some(g => g[0] === sub)) return JEUX3D.page(sub); ({ match: matchSetup, duel: matchSetup, chrono: chronoSetup, memory: memorySetup, unites: unitesSetup, enigmes: enigmesSetup, defis: defisSetup, intrus: intrusSetup, mots: motsSetup, penalty: () => penaltySetup(), penaltycult: () => penaltySetup('penaltycult'), dessine: dessinSetup, quisuisje: quiSetup, pyramide: pyramideSetup, rouecult: roueSetup, buzzer: buzzerSetup }[sub] || (DUO.some(g => g[0] === sub) ? () => duoSetup(sub) : hub))(); },
   };
 })();

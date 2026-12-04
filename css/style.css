@@ -931,6 +931,10 @@ body.jx-full::before, body.jx-full::after { display: none; }
 .jx-vf .v { background: linear-gradient(145deg, #4ade80, #16a34a); box-shadow: 0 8px 0 #15803d; } .jx-vf .f { background: linear-gradient(145deg, #f87171, #dc2626); box-shadow: 0 8px 0 #991b1b; }
 .jx-vf button:active { transform: translateY(5px); } .jx-vf button.ok { outline: 6px solid #facc15; } .jx-vf button.ko { opacity: .5; }
 .jx-sos button span, .jx-os button span { overflow: visible; overflow-wrap: anywhere; }
+/* culture générale : traduction arabe sous le texte français */
+.cu-ar { display: block; margin-top: .3em; font-family: "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; font-size: .8em; font-weight: 600; line-height: 1.55; opacity: .78; text-align: start; unicode-bidi: isolate; }
+.jx-qt .cu-ar { font-size: .82em; padding-top: .3em; border-top: 2px dashed color-mix(in srgb, currentColor 18%, transparent); }
+.jx-os button .cu-ar, .jx-sos button .cu-ar { font-size: .78em; margin-top: .15em; }
 /* ===== jeux 3D ===== */
 .x1 { --g: #0ea5e9; } .x2 { --g: #a855f7; } .x3 { --g: #ec4899; } .x4 { --g: #16a34a; }
 .jx-game.g3d { background: radial-gradient(120% 120% at 100% 0, color-mix(in srgb, var(--g) 16%, var(--card)), var(--card) 60%); }
@@ -1352,3 +1356,33 @@ g.lb-hl { filter: drop-shadow(0 0 6px #f59e0b); }
 .lbgo { background: var(--l3-amber); color: #3b2a07; border-radius: 14px; box-shadow: 0 5px 0 var(--l3-amber-d); transition: transform .1s, box-shadow .1s; }
 .lbgo:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--l3-amber-d); }
 @media (max-width: 900px) { .l3-main { grid-template-columns: 1fr; grid-template-rows: 55vh auto; overflow: auto; padding: 10px; gap: 12px; } .l3-side { overflow: visible; } .l3-tb span, .l3-fs span, .l3-hd small { display: none; } .l3-ov .lb-top { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; } .l3-hd { flex: 1; } .l3-ov .lb-tt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .l3-sp { display: none; } .l3-tb { padding: 6px 9px; } .l3-ov .lb-x { flex: none; } .l3-help { font-size: .72rem; max-width: calc(100% - 90px); } .lb-ov .lb-tt, .l3-ov .lb-tt { font-size: 1.35rem; } .l3-ic { width: 40px; height: 40px; font-size: 1.4rem; } .l3-hud b { font-size: 1.25rem; } }
+
+/* ---------- 🎨 Dessine et devine ---------- */
+.dw-ready h1 { font-size: 4em; } .dw-ready [hidden] { display: none !important; }
+.dw-word { display: flex; flex-direction: column; align-items: center; gap: .2em; padding: .5em 1.4em; border-radius: 22px; background: var(--card); border: 4px dashed var(--c); }
+.dw-word[hidden] { display: none; } .dw-word b { font-size: 3em; color: var(--c); } .dw-word .cu-ar { font-size: 1.8em; text-align: center; opacity: .9; }
+.dw-stage { gap: 10px; }
+.dw-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .dw-head .jx-board { flex: 1; margin: 0; }
+.dw-time { font-size: 1.6em; font-weight: 900; padding: 6px 18px; border-radius: 16px; background: var(--card); border: 3px solid var(--c); color: var(--c); font-variant-numeric: tabular-nums; }
+.dw-time.hot { background: #fee2e2; border-color: #dc2626; color: #b91c1c; animation: lbPulse 1s infinite; }
+.dw-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dw-col { width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--card); background: var(--k); box-shadow: 0 0 0 2px var(--line); cursor: pointer; }
+.dw-col.on { box-shadow: 0 0 0 4px var(--ink); transform: scale(1.1); }
+.dw-t { font: inherit; font-weight: 800; padding: 8px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--line); }
+.dw-t.on { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.dw-board { position: relative; flex: 1; min-height: 45vh; border-radius: 20px; overflow: hidden; border: 3px solid var(--line); background: #fff; }
+.dw-board canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.dw-rule { position: absolute; left: 10px; bottom: 8px; margin: 0; font-size: .85em; font-weight: 700; color: #94a3b8; pointer-events: none; }
+.dw-found { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+.dw-found > span { font-weight: 900; font-size: 1.2em; }
+.dw-found button { display: flex; flex-direction: column; align-items: center; font: inherit; font-weight: 900; font-size: 1.15em; padding: 10px 18px; border: 0; border-radius: 16px; color: #fff; background: var(--c); cursor: pointer; box-shadow: 0 5px 0 color-mix(in srgb, var(--c) 60%, #000); }
+.dw-found button small { font-size: .7em; opacity: .85; } .dw-found button:disabled { opacity: .3; cursor: default; }
+.dw-found button.none { background: var(--mute); --c: var(--mute); }
+.dw-reveal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: 1.5em; } .dw-reveal b { font-size: 1.4em; color: #16a34a; } .dw-reveal .cu-ar { display: inline; font-size: 1.1em; }
+/* ---------- 🕵️ Qui suis-je ? ---------- */
+.qs-clues { margin: 6px 0 0; padding-inline-start: 1.6em; display: flex; flex-direction: column; gap: 8px; font-size: clamp(18px, 2.6vh, 30px); }
+.qs-clues li { padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, var(--g, #0f766e) 8%, var(--card)); border: 2px solid var(--line); line-height: 1.4; }
+.qs-clues li.new { border-color: #f59e0b; animation: jxpop .35s; }
+.qs-clues li::marker { font-weight: 900; color: #f59e0b; }
+.qs-val { color: #d97706; }
+.cu-ans .cu-ar { display: inline-block; margin-inline-start: .6em; }
