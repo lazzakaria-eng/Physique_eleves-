@@ -931,6 +931,10 @@ body.jx-full::before, body.jx-full::after { display: none; }
 .jx-vf .v { background: linear-gradient(145deg, #4ade80, #16a34a); box-shadow: 0 8px 0 #15803d; } .jx-vf .f { background: linear-gradient(145deg, #f87171, #dc2626); box-shadow: 0 8px 0 #991b1b; }
 .jx-vf button:active { transform: translateY(5px); } .jx-vf button.ok { outline: 6px solid #facc15; } .jx-vf button.ko { opacity: .5; }
 .jx-sos button span, .jx-os button span { overflow: visible; overflow-wrap: anywhere; }
+/* culture générale : traduction arabe sous le texte français */
+.cu-ar { display: block; margin-top: .3em; font-family: "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; font-size: .8em; font-weight: 600; line-height: 1.55; opacity: .78; text-align: start; unicode-bidi: isolate; }
+.jx-qt .cu-ar { font-size: .82em; padding-top: .3em; border-top: 2px dashed color-mix(in srgb, currentColor 18%, transparent); }
+.jx-os button .cu-ar, .jx-sos button .cu-ar { font-size: .78em; margin-top: .15em; }
 /* ===== jeux 3D ===== */
 .x1 { --g: #0ea5e9; } .x2 { --g: #a855f7; } .x3 { --g: #ec4899; } .x4 { --g: #16a34a; }
 .jx-game.g3d { background: radial-gradient(120% 120% at 100% 0, color-mix(in srgb, var(--g) 16%, var(--card)), var(--card) 60%); }

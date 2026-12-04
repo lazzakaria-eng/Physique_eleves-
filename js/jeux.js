@@ -594,7 +594,7 @@ window.JEUX = (() => {
     $('#go').addEventListener('click', async () => {
       const names = [$('#n1').value.trim() || nm[0], $('#n2').value.trim() || nm[1]]; put('jx-duo', names);
       CHS = cp.get(); if (ct) CATS_SEL = ct.get(); MODE = sb ? sb.mode() : 'cours'; $('#go').disabled = true; $('#go').textContent = C.t('Chargement…', 'جار التحميل…');
-      const P = (await getQ()).filter(q => q.o.length >= 2 && q.o.length <= 4 && String(q.q).length < 260);
+      const P = (await getQ()).filter(q => q.o.length >= 2 && q.o.length <= 4 && String(q.qf || q.q).length < 260);
       const run = () => ({ duo: duoPlay, corde: cordePlay, fusees: fuseesPlay, vraifaux: vfPlay, foot: footPlay })[g](shuffle(P), names, run); run();
     });
   }

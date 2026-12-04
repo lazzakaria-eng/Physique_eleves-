@@ -355,30 +355,34 @@ window.CULTURE = (() => {
 
   const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const rnd = a => a[Math.floor(Math.random() * a.length)], ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-  const fromTab = (rows, q, ia, ib, d) => { const r = rnd(rows), good = r[ib], bad = shuf([...new Set(rows.map(x => x[ib]).filter(x => x !== good))]).slice(0, 3); return [q(r[ia]), good, ...bad, d]; };
+  /* traduction arabe : dictionnaire CULTURE_AR (js/culture-ar.js) */
+  const tr = (s, c) => { const A = window.CULTURE_AR; if (!A) return ''; s = String(s); return (A.O[c] && A.O[c][s]) || A.G[s] || ''; };
+  const ta = s => tr(s) || s;
+  // qa : énoncé arabe ; noOpt : ne pas traduire les réponses (exercices de langue française)
+  const fromTab = (rows, q, ia, ib, d, qa, noOpt) => { const r = rnd(rows), good = r[ib], bad = shuf([...new Set(rows.map(x => x[ib]).filter(x => x !== good))]).slice(0, 3); return [q(r[ia]), good, ...bad, d, qa ? qa(ta(r[ia]), r[ia]) : '', noOpt]; };
   const num = x => String(x).replace('.', ',');
   // générateurs : chaque appel produit une question nouvelle
   const GEN = {
     drapeaux: [
-      () => fromTab(PAYS, a => `Quelle est la capitale de ce pays : ${a} ?`, 0, 1, 1),
-      () => fromTab(PAYS, a => `${a} est la capitale de quel pays ?`, 1, 0, 2),
-      () => fromTab(PAYS, a => `<span class="cu-flag">${a}</span> À quel pays appartient ce drapeau ?`, 2, 0, 2),
-      () => fromTab(PAYS, a => `Quelle est la monnaie de ce pays : ${a} ?`, 0, 4, 2),
+      () => fromTab(PAYS, a => `Quelle est la capitale de ce pays : ${a} ?`, 0, 1, 1, a => `ما هي عاصمة هذا البلد: ${a}؟`),
+      () => fromTab(PAYS, a => `${a} est la capitale de quel pays ?`, 1, 0, 2, a => `${a} هي عاصمة أي بلد؟`),
+      () => fromTab(PAYS, a => `<span class="cu-flag">${a}</span> À quel pays appartient ce drapeau ?`, 2, 0, 2, () => 'إلى أي بلد ينتمي هذا العلم؟'),
+      () => fromTab(PAYS, a => `Quelle est la monnaie de ce pays : ${a} ?`, 0, 4, 2, a => `ما هي عملة هذا البلد: ${a}؟`),
     ],
-    geo: [() => { const r = rnd(PAYS.filter(x => !['Russie', 'Turquie', 'Égypte'].includes(x[0]))); return [`Sur quel continent se trouve : ${r[0]} ?`, r[3], ...shuf(['Afrique', 'Europe', 'Asie', 'Amérique', 'Océanie'].filter(x => x !== r[3])).slice(0, 3), 1]; }],
-    sci: [() => fromTab(ELEMS, a => `Quel élément chimique a pour symbole ${a} ?`, 0, 1, 1), () => fromTab(ELEMS, a => `Quel est le symbole chimique de : ${a} ?`, 1, 0, 2)],
-    tech: [() => fromTab(INV, a => `Qui est associé à l’invention de : ${a} ?`, 0, 1, 2)],
-    arts: [() => fromTab(AUT, a => `Qui a écrit « ${a} » ?`, 0, 1, 2)],
-    anglais: [() => fromTab(VOC, a => `Que signifie le mot anglais « ${a} » ?`, 0, 1, 1), () => fromTab(VOC, a => `Comment dit-on « ${a} » en anglais ?`, 1, 0, 2)],
-    langue: [() => fromTab(SYN, a => `Quel est un synonyme de « ${a} » ?`, 0, 1, 1), () => fromTab(ANT, a => `Quel est le contraire de « ${a} » ?`, 0, 1, 1)],
+    geo: [() => { const r = rnd(PAYS.filter(x => !['Russie', 'Turquie', 'Égypte'].includes(x[0]))); return [`Sur quel continent se trouve : ${r[0]} ?`, r[3], ...shuf(['Afrique', 'Europe', 'Asie', 'Amérique', 'Océanie'].filter(x => x !== r[3])).slice(0, 3), 1, `في أي قارة توجد: ${ta(r[0])}؟`]; }],
+    sci: [() => fromTab(ELEMS, a => `Quel élément chimique a pour symbole ${a} ?`, 0, 1, 1, a => `أي عنصر كيميائي رمزه ${a}؟`), () => fromTab(ELEMS, a => `Quel est le symbole chimique de : ${a} ?`, 1, 0, 2, a => `ما هو الرمز الكيميائي لـ: ${a}؟`)],
+    tech: [() => fromTab(INV, a => `Qui est associé à l’invention de : ${a} ?`, 0, 1, 2, a => `من يرتبط اسمه باختراع: ${a}؟`)],
+    arts: [() => fromTab(AUT, a => `Qui a écrit « ${a} » ?`, 0, 1, 2, a => `من كتب « ${a} »؟`)],
+    anglais: [() => fromTab(VOC, a => `Que signifie le mot anglais « ${a} » ?`, 0, 1, 1, (_, a) => `ماذا تعني الكلمة الإنجليزية « ${a} »؟`), () => fromTab(VOC, a => `Comment dit-on « ${a} » en anglais ?`, 1, 0, 2, a => `كيف نقول « ${a} » بالإنجليزية؟`)],
+    langue: [() => fromTab(SYN, a => `Quel est un synonyme de « ${a} » ?`, 0, 1, 1, (_, a) => `ما هو مرادف « ${a} »؟`, 1), () => fromTab(ANT, a => `Quel est le contraire de « ${a} » ?`, 0, 1, 1, (_, a) => `ما هو ضد « ${a} »؟`, 1)],
     maths: [
-      () => { const a = ri(6, 19), b = ri(6, 19), r = a * b; return [`Calcul mental : ${a} × ${b} = ?`, String(r), String(r + 10), String(r - a), String(a * (b + 1) + 1), a > 12 || b > 12 ? 2 : 1]; },
-      () => { const p = rnd([10, 20, 25, 50, 75, 15]), n = rnd([40, 60, 80, 120, 200, 360]), r = p * n / 100; return [`Combien font ${p} % de ${n} ?`, num(r), num(r * 2), num(r / 2 + 1), num(n - r), 2]; },
-      () => { const a = ri(2, 9), s = ri(2, 9), t = [a, a + s, a + 2 * s, a + 3 * s]; return [`Suite logique : ${t.join(', ')}, … ?`, String(a + 4 * s), String(a + 4 * s + 1), String(a + 5 * s), String(a + 3 * s + 2), 1]; },
-      () => { const a = ri(1, 4), k = rnd([2, 3]), t = [a, a * k, a * k * k, a * k ** 3]; return [`Suite logique : ${t.join(', ')}, … ?`, String(a * k ** 4), String(a * k ** 3 + a * k), String(a * k ** 4 + k), String(a * k ** 3 * 2 + 1), 2]; },
-      () => { const n = ri(4, 15), r = n * n; return [`Quel est le carré de ${n} ?`, String(r), String(2 * n), String(r + n), String(r - 1), 1]; },
-      () => { const a = ri(2, 6), b = ri(2, 4), r = a ** b; return [`Combien vaut ${a}^${b} ?`, String(r), String(a * b), String(r + a), String(b ** a === r ? r * 2 : b ** a), 2]; },
-      () => { const h = ri(1, 3), m = rnd([15, 20, 30, 45]), r = h * 60 + m; return [`Combien de minutes dans ${h} h ${m} min ?`, String(r), String(h * 100 + m), String(h * 60), String(r + 60), 1]; },
+      () => { const a = ri(6, 19), b = ri(6, 19), r = a * b; return [`Calcul mental : ${a} × ${b} = ?`, String(r), String(r + 10), String(r - a), String(a * (b + 1) + 1), a > 12 || b > 12 ? 2 : 1, `حساب ذهني: ${a} × ${b} = ؟`]; },
+      () => { const p = rnd([10, 20, 25, 50, 75, 15]), n = rnd([40, 60, 80, 120, 200, 360]), r = p * n / 100; return [`Combien font ${p} % de ${n} ?`, num(r), num(r * 2), num(r / 2 + 1), num(n - r), 2, `كم يساوي ${p} % من ${n}؟`]; },
+      () => { const a = ri(2, 9), s = ri(2, 9), t = [a, a + s, a + 2 * s, a + 3 * s]; return [`Suite logique : ${t.join(', ')}, … ?`, String(a + 4 * s), String(a + 4 * s + 1), String(a + 5 * s), String(a + 3 * s + 2), 1, 'متتالية منطقية: ما هو العدد الموالي؟']; },
+      () => { const a = ri(1, 4), k = rnd([2, 3]), t = [a, a * k, a * k * k, a * k ** 3]; return [`Suite logique : ${t.join(', ')}, … ?`, String(a * k ** 4), String(a * k ** 3 + a * k), String(a * k ** 4 + k), String(a * k ** 3 * 2 + 1), 2, 'متتالية منطقية: ما هو العدد الموالي؟']; },
+      () => { const n = ri(4, 15), r = n * n; return [`Quel est le carré de ${n} ?`, String(r), String(2 * n), String(r + n), String(r - 1), 1, `ما هو مربع العدد ${n}؟`]; },
+      () => { const a = ri(2, 6), b = ri(2, 4), r = a ** b; return [`Combien vaut ${a}^${b} ?`, String(r), String(a * b), String(r + a), String(b ** a === r ? r * 2 : b ** a), 2, `كم يساوي ${a}^${b}؟`]; },
+      () => { const h = ri(1, 3), m = rnd([15, 20, 30, 45]), r = h * 60 + m; return [`Combien de minutes dans ${h} h ${m} min ?`, String(r), String(h * 100 + m), String(h * 60), String(r + 60), 1, `كم دقيقة في ${h} h ${m} min؟`]; },
     ],
   };
 
@@ -394,7 +398,13 @@ window.CULTURE = (() => {
     return shuf(out).slice(0, Math.max(n, 1));
   }
   const catName = c => (CATS.find(x => x[0] === c) || ['', '', c])[2];
-  const mk = (c, x) => ({ q: x[0], o: [...new Set(x.slice(1, 5).map(String))], r: 0, e: '', ch: (CATS.find(k => k[0] === c) || [])[1] + ' ' + catName(c), d: x[5] || 1, cat: c });
+  // le français d'abord, la traduction arabe en dessous (petite ligne, de droite à gauche)
+  const arl = t => t ? `<span class="cu-ar" dir="rtl" lang="ar">${t}</span>` : '';
+  const mk = (c, x) => {
+    const o = [...new Set(x.slice(1, 5).map(String))], qa = x[6] || tr(x[0], c);
+    return { q: x[0] + arl(qa), qf: x[0], o: o.map(s => s + (x[7] ? '' : arl(tr(s, c)))), r: 0, e: '', ch: (CATS.find(k => k[0] === c) || [])[1] + ' ' + catName(c) + ' · ' + catAr(c), d: x[5] || 1, cat: c };
+  };
+  const catAr = c => (CATS.find(x => x[0] === c) || ['', '', '', ''])[3];
 
   /* ---------- devinettes (réponse libre : l’enseignant valide) ---------- */
   const RID = {
