@@ -944,6 +944,17 @@ window.JEUX = (() => {
   }
   // à tour de rôle (sans buzzer) : l’équipe dont c’est le tour répond à voix haute, le professeur clique Juste / Faux
   const turnBox = (T, t, txt) => `<p class="cu-who" style="--c:${COLORS[t]}">🗣️ ${C.esc(T[t].n)} · ${txt}</p>`;
+  // réponse pour le professeur : visible seulement tant qu’on appuie (bouton ou touche R)
+  function peek(html) {
+    const box = document.createElement('div'); box.className = 'pk-box';
+    box.innerHTML = `<button type="button" class="pk-btn" aria-label="${C.t('Réponse (professeur)', 'الجواب (للأستاذ)')}">🔑 <span>${C.t('Maintenir : réponse', 'اضغط باستمرار : الجواب')}</span></button><div class="pk-ans" hidden>${html}</div>`;
+    $('.jx-stage').appendChild(box);
+    const b = $('.pk-btn', box), a = $('.pk-ans', box), on = () => { a.hidden = false; }, off = () => { a.hidden = true; };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); on(); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, off));
+    const kd = e => { if (e.key === 'r' || e.key === 'R') on(); }, ku = e => { if (e.key === 'r' || e.key === 'R') off(); };
+    document.addEventListener('keydown', kd); document.addEventListener('keyup', ku); hook(() => { document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); });
+    return () => box.remove();
+  }
   function quiPlay(I, again) {
     const T = teams(), N = T.length, sc = T.map(() => 0), VAL = [10, 8, 6, 4, 2]; let i = 0; full(true);
     function round() {
@@ -954,11 +965,12 @@ window.JEUX = (() => {
         <ol class="qs-clues"></ol><div class="cu-ans" hidden></div><div class="cu-ctl"></div></div></section>`;
       wireBar();
       const ctl = $('.cu-ctl'), ans = $('.cu-ans'), brd = () => { $('.qs-board').innerHTML = board(T, sc, shown ? -1 : t); };
+      const unpeek = peek(`${C.esc(it[1])}${AR(C.esc(it[2]))}`);
       const paint = () => {
         $('.qs-clues').innerHTML = it[3].slice(0, n).map((c, k) => `<li class="${k === n - 1 ? 'new' : ''}"><span>${C.esc(c[0])}</span>${AR(C.esc(c[1]))}</li>`).join('');
         $('.qs-val').textContent = shown ? '' : C.t(`indice ${n}/5 · ${VAL[n - 1]} pts`, `المؤشر ${n}/5 · ${VAL[n - 1]} نقط`); brd();
       };
-      const reveal = () => { shown = true; n = 5; paint(); ans.hidden = false; ans.innerHTML = `💡 ${C.esc(it[1])}${AR(C.esc(it[2]))}`; ctl.innerHTML = `<button type="button" class="jx-btn big" id="nx">${C.t('Énigme suivante', 'اللغز التالي')} ›</button>`; const go = () => { i++; round(); }; $('#nx').addEventListener('click', go); onKey(e => { if (e.key === 'Enter') go(); }); };
+      const reveal = () => { unpeek(); shown = true; n = 5; paint(); ans.hidden = false; ans.innerHTML = `💡 ${C.esc(it[1])}${AR(C.esc(it[2]))}`; ctl.innerHTML = `<button type="button" class="jx-btn big" id="nx">${C.t('Énigme suivante', 'اللغز التالي')} ›</button>`; const go = () => { i++; round(); }; $('#nx').addEventListener('click', go); onKey(e => { if (e.key === 'Enter') go(); }); };
       const idle = () => {
         ctl.innerHTML = turnBox(T, t, C.t('à vous de répondre !', 'دوركم للإجابة !')) + `<button type="button" class="jx-btn big ok" id="yes">✔ ${C.t('Juste', 'صحيح')} (+${VAL[n - 1]})</button><button type="button" class="jx-btn big ko" id="no">✘ ${C.t('Faux / on passe', 'خطأ / نمرر')}</button><button type="button" class="jx-btn ghost" id="rv">👁 ${C.t('Montrer la réponse', 'أظهر الجواب')}</button>`;
         $('#yes').addEventListener('click', () => { sc[t] += VAL[n - 1]; beep('ok'); confetti(); reveal(); });
@@ -991,7 +1003,8 @@ window.JEUX = (() => {
         <div class="cu-ans" dir="${r.l === 'ar' ? 'rtl' : 'ltr'}" hidden></div><div class="cu-ctl"></div></div></section>`;
       wireBar();
       const ctl = $('.cu-ctl'), ans = $('.cu-ans'), brd = () => { $('.qs-board').innerHTML = board(T, sc, shown ? -1 : t); };
-      const reveal = () => { shown = true; brd(); ans.hidden = false; ans.innerHTML = '💡 ' + C.esc(r.a); ctl.innerHTML = `<button type="button" class="jx-btn big" id="nx">${C.t('Devinette suivante', 'اللغز التالي')} ›</button>`; const go = () => { i++; round(); }; $('#nx').addEventListener('click', go); onKey(e => { if (e.key === 'Enter') go(); }); };
+      const unpeek = peek(C.esc(r.a));
+      const reveal = () => { unpeek(); shown = true; brd(); ans.hidden = false; ans.innerHTML = '💡 ' + C.esc(r.a); ctl.innerHTML = `<button type="button" class="jx-btn big" id="nx">${C.t('Devinette suivante', 'اللغز التالي')} ›</button>`; const go = () => { i++; round(); }; $('#nx').addEventListener('click', go); onKey(e => { if (e.key === 'Enter') go(); }); };
       const idle = () => {
         const v = tried.size ? 5 : 10;
         ctl.innerHTML = turnBox(T, t, tried.size ? C.t('peut voler la devinette !', 'يمكنه سرقة اللغز !') : C.t('à vous de répondre !', 'دوركم للإجابة !')) + `<button type="button" class="jx-btn big ok" id="yes">✔ ${C.t('Juste', 'صحيح')} (+${v})</button><button type="button" class="jx-btn big ko" id="no">✘ ${C.t('Faux / on passe', 'خطأ / نمرر')}</button><button type="button" class="jx-btn ghost" id="rv">👁 ${C.t('Montrer la réponse', 'أظهر الجواب')}</button>`;

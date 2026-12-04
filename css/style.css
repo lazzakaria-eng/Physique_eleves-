@@ -1434,3 +1434,10 @@ g.lb-hl { filter: drop-shadow(0 0 6px #f59e0b); }
 .kc-say.on { animation: jxpop .4s; }
 .kc-ctl { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) { .kc-row.suspense, .kc-banner.on { animation: none; } }
+
+/* réponse cachée pour le professeur (appui maintenu) */
+.pk-box { position: fixed; left: 14px; bottom: 14px; z-index: 50; display: flex; align-items: flex-end; gap: 10px; }
+.pk-btn { font: inherit; font-weight: 800; font-size: 14px; padding: 8px 12px; border-radius: 999px; border: 2px dashed var(--line); background: var(--card); color: var(--mute); cursor: pointer; opacity: .55; user-select: none; -webkit-user-select: none; touch-action: none; }
+.pk-btn:hover { opacity: 1; }
+.pk-ans { max-width: min(420px, 70vw); padding: 10px 14px; border-radius: 14px; background: #111827; color: #fde68a; font-weight: 800; font-size: 18px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.pk-ans[hidden] { display: none; } .pk-ans .cu-ar { display: block; color: #fff; font-weight: 600; }
