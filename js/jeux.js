@@ -832,7 +832,7 @@ window.JEUX = (() => {
   /* 🎡 La roue des thèmes */
   function roueSetup() {
     setup('rouecult', sel('nb', C.t('Tours par équipe', 'أدوار لكل فريق'), [['3', '3'], ['5', '5'], ['8', '8']], '5') + sel('sec', C.t('Temps par question', 'الوقت لكل سؤال'), SECS([20, 30, 45]), '0')
-      + sel('lv', C.t('Niveau des questions', 'مستوى الأسئلة'), [['1', C.t('Facile (conseillé pour le Tronc commun)', 'سهل (منصوح به للجذع المشترك)')], ['2', C.t('Moyen', 'متوسط')], ['3', C.t('Difficile : plus la valeur est haute, plus c’est dur', 'صعب : كلما ارتفعت القيمة صعب السؤال')]], '1'), async () => {
+      + sel('lv', C.t('Niveau des questions', 'مستوى الأسئلة'), [['1', C.t('Facile', 'سهل')], ['2', C.t('Moyen : facile à 100, un peu plus dur à 200, 300 et ×2 (conseillé)', 'متوسط : سهل في 100، أصعب قليلا في 200 و300 و×2 (منصوح به)')], ['3', C.t('Difficile : plus la valeur est haute, plus c’est dur', 'صعب : كلما ارتفعت القيمة صعب السؤال')]], '2'), async () => {
       const nb = +$('#nb').value, sec = +$('#sec').value, lv = +$('#lv').value, cats = CATS_SEL.slice(); const run = () => rouePlay(cats, nb, sec, run, lv); run();
     }, 'culture');
   }
@@ -860,8 +860,8 @@ window.JEUX = (() => {
       $('#spin').addEventListener('click', go); onKey(e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     }
     function ask(cur, cat, tag, val) {
-      // niveau 1 : toujours facile ; 2 : facile puis moyen pour 300 et ×2 ; 3 : la difficulté suit la valeur
-      stop(); const d = Math.min(LV || 1, val <= 100 ? 1 : val <= 200 ? 2 : 3, LV === 2 && val <= 200 ? 1 : 3), q = pickD(Q(cat[0]), used, d), os = opts(q); let left = SEC, lock = false;
+      // niveau 1 : toujours facile ; 2 : 100 facile, 200 facile ou moyen (une fois sur deux), 300 et ×2 moyen ; 3 : la difficulté suit la valeur
+      stop(); const d = LV === 1 ? 1 : LV === 2 ? (val <= 100 ? 1 : val <= 200 ? 1 + (Math.random() < .5) : 2) : val <= 100 ? 1 : val <= 200 ? 2 : 3, q = pickD(Q(cat[0]), used, d), os = opts(q); let left = SEC, lock = false;
       app().innerHTML = `<section class="jx-stage tv tv">${bar()}${board(T, sc, cur)}
         <div class="jx-turnrow"><div class="jx-turn" style="--c:${COLORS[cur]}">${cat[1]} ${C.esc(C.t(cat[2], cat[3]))} · <b>${tag === 'x2' ? '×2 ⇒ ' : ''}${val} pts</b></div>${ringH(SEC, COLORS[cur])}</div>
         <div class="jx-q" dir="ltr" lang="fr"><div class="jx-qt">${q.q}</div><div class="jx-os">${os.map((o, j) => `<button type="button" data-k="${j}"><i>${LET[j]}</i><span>${o.o}</span></button>`).join('')}</div><div class="jx-after"></div></div></section>`;
