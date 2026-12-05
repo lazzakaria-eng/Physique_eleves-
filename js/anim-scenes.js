@@ -1,4 +1,4 @@
-/* Scènes animées des cours (Tronc commun) : un petit dessin qui bouge en tête de la partie concernée
+/* Scènes animées des cours (Tronc commun ; 1re et 2e Bac : anim-scenes-bac.js) : un petit dessin qui bouge en tête de la partie concernée
    (corps qui tombe, Lune en orbite, électrons dans un circuit, molécules qui se forment…).
    Pur SVG animé (SMIL) : rien à charger, fonctionne aussi dans le « cours animé ». */
 'use strict';
@@ -274,5 +274,7 @@ window.ANIMSC = (() => {
   // bouton « rejouer » et pause des animations si l’élève préfère moins de mouvement
   document.addEventListener('click', e => { const b = e.target.closest('.as-rep'); if (!b) return; const svg = b.parentNode.querySelector('svg'); try { svg.setCurrentTime(0); svg.unpauseAnimations(); } catch (er) { /* rien */ } });
   function calm(root) { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) return; (root || document).querySelectorAll('.as-svg').forEach(s => { try { s.pauseAnimations(); } catch (e) { /* rien */ } }); }
-  return { sections, has, calm, count: () => L.length };
+  // add + outils : les scènes de 1re et 2e Bac sont dans js/anim-scenes-bac.js
+  const H = { C, S, A, T, loop, move, rot, along, flow, agit, atom, beaker, groundline, circuit };
+  return { sections, has, calm, add, H, count: () => L.length };
 })();
