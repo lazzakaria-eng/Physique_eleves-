@@ -307,7 +307,8 @@
     const RP = [];
     RP.push({ ic: IC.bulb, t: t('L’essentiel', 'الأساسي'), cls: 'intro', h: `<p class="rk-lead">${ch.intro}</p>`
       + (ch.sections.length ? `<p class="rk-plan">${t('Au programme de ce chapitre :', 'في هذا الدرس :')}</p><ol class="rk-parts">${ch.sections.map((x, j) => `<li><button type="button" data-go="${j + 1}"><span>${j + 1}</span>${strip(x.titre)}</button></li>`).join('')}</ol>` : '') });
-    ch.sections.forEach((x, j) => RP.push({ n: j + 1, t: strip(x.titre), h: x.html + (x.sim && SIMS[x.sim] ? seeExp(x.sim) : '') }));
+    const SCN = window.ANIMSC ? ANIMSC.sections(l.id, ch.sections) : []; // petites scènes animées (corps qui tombe, électrons, molécules…)
+    ch.sections.forEach((x, j) => RP.push({ n: j + 1, t: strip(x.titre), h: (SCN[j] || '') + x.html + (x.sim && SIMS[x.sim] ? seeExp(x.sim) : '') }));
     if (ch.etapes) RP.push({ ic: IC.book, t: t('Le cours pas à pas', 'الدرس خطوة بخطوة'), h: timeline(ch.etapes) });
     if (ch.details.length) RP.push({ ic: IC.atom, t: t('Pour bien comprendre', 'لفهم أعمق'), h: ch.details.map(d => `<details class="detail"><summary>${esc(d.t)}</summary><div class="dbody">${d.h}${d.sim && SIMS[d.sim] ? seeExp(d.sim) : ''}</div></details>`).join('') });
     RP.push({ ic: IC.sigma, t: t('Formules à connaître', 'العلاقات الأساسية'), cls: 'formules', h: `<div class="formulas">${ch.formules.map(x => `<div class="fm"><div class="eq" dir="ltr" data-tex="${esc(x.tex)}"></div><div class="mean">${esc(x.sens)}</div></div>`).join('')}</div>` });
