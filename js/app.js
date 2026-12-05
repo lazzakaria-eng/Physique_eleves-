@@ -318,7 +318,7 @@
         ${fic.map(x => `<figure class="fiche"><button type="button" class="fopen" data-f="${FICHES.indexOf(x)}"><img src="${x.src}" alt="${esc(x.titre)}" loading="lazy" width="2400" height="1697"></button>
           <figcaption><span>${t('Fiche du professeur', 'ملخص الأستاذ')} : ${esc(x.titre)}</span><a class="lb-btn" href="${x.src}" download>${t('Télécharger', 'تحميل')}</a></figcaption></figure>`).join('')}` });
     const rkMode = store.get('rk-mode') === 'all' ? 'all' : 'pages';
-    const pResume = `
+    const pResume = `${window.ANIMCOURS ? `<button type="button" class="ac-launch"><span class="ac-li">✍️</span><span><b>${t('Regarder le cours animé', 'شاهد الدرس المتحرك')}</b><small>${t('Le cours s’écrit, se surligne et se dessine étape par étape, comme au tableau.', 'الدرس يُكتب ويُلوَّن ويُرسم خطوة بخطوة، كما في السبورة.')}</small></span><em>▶</em></button>` : ''}
       <div class="reader" data-mode="${rkMode}">
         <aside class="rk-toc" aria-label="${t('Sommaire', 'الفهرس')}">
           <div class="rk-head"><b>${IC.book}${t('Sommaire', 'الفهرس')}</b>
@@ -457,13 +457,14 @@
     const rd = $('.reader');
     if (rd) {
       const pages = $$('.rk-page', rd), N = pages.length, tocB = $$('.rk-toc [data-go]', rd), dots = $$('.rk-dots i', rd);
-      const skey = 'rk-' + l.id; let cur = 0;
+      const skey = 'rk-' + l.id; let cur = 0, unobs = null;
       try { cur = clamp(+(sessionStorage.getItem(skey) || 0), 0, N - 1); } catch (e) { /* stockage indisponible */ }
       const title = j => pages[j] ? $('h2', pages[j]).textContent : '';
       const top = () => { const y = rd.getBoundingClientRect().top; if (y < 70 || y > innerHeight * 0.6) scrollTo({ top: y + scrollY - 140, behavior: 'smooth' }); };
       function paint(anim) {
         const all = rd.dataset.mode === 'all';
         pages.forEach((p, j) => { const on = all || j === cur; p.classList.toggle('on', on); p.classList.remove('in-next', 'in-prev'); if (on && anim && !all) { void p.offsetWidth; p.classList.add(anim); } });
+        if (window.ANIMCOURS) { if (unobs) { unobs(); unobs = null; } if (all) unobs = ANIMCOURS.observe(pages); else ANIMCOURS.enter(pages[cur]); }
         tocB.forEach(b => b.setAttribute('aria-current', !all && +b.dataset.go === cur ? 'step' : 'false'));
         tocB.forEach(b => b.classList.toggle('done', !all && +b.dataset.go < cur));
         dots.forEach((d, j) => d.classList.toggle('on', j === cur));
@@ -502,6 +503,8 @@
         stage.addEventListener('pointerleave', () => pages.forEach(p => { p.style.removeProperty('--rx'); p.style.removeProperty('--ry'); }));
       }
       paint();
+      const al = $('.ac-launch');
+      if (al) al.addEventListener('click', () => ANIMCOURS.play(pages.filter(p => !p.classList.contains('print')).map(p => ({ k: $('.rk-ph small', p).textContent, t: $('h2', p).innerHTML, h: $('.rk-body', p).innerHTML })), t(l.fr, l.ar)));
     }
     $$('.simtabs button').forEach(b => b.addEventListener('click', () => {
       $$('.simtabs button').forEach(x => x.setAttribute('aria-selected', x === b));
@@ -661,6 +664,7 @@
   }
   if (window.LABO) LABO.init({ t });
   if (window.LABO3D) LABO3D.init({ t });
+  if (window.ANIMCOURS) ANIMCOURS.init({ t, typeset });
   if (window.JEUX) JEUX.init({ t, esc, IC, typeset, loadContenu, chapter, ALL, store });
   window.__typeset = () => typeset();
   $('#lang').addEventListener('click', () => { lang = lang === 'ar' ? 'fr' : 'ar'; store.set('lang', lang); route(); });
