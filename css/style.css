@@ -1586,3 +1586,12 @@ body.ac-lock { overflow: hidden; }
 .ac-end { margin-top: 2em; text-align: center; font-size: 1.4em; font-weight: 800; color: #0f766e; animation: jxpop .5s; } .ac-end button { margin-inline-start: .6em; }
 @media (prefers-reduced-motion: reduce) { .ac-w, .ac-s.on .ac-w { animation: none !important; opacity: 1; } .ac-h h2 { animation: none; clip-path: none; } .ac-li { animation: none; } }
 @media (max-width: 640px) { .ac-ct { display: none; } .ac-board { padding: 2vh 16px 30vh; } }
+
+/* scènes animées en tête des parties du cours */
+.as-scene { margin: 4px 0 16px; padding: 10px 12px 12px; border-radius: 20px; background: linear-gradient(160deg, color-mix(in srgb, var(--k, #2563eb) 7%, var(--card)), var(--card)); border: 1px solid color-mix(in srgb, var(--k, #2563eb) 22%, var(--line)); }
+.as-box { position: relative; background: #fff; border-radius: 14px; overflow: hidden; }
+.as-svg { display: block; width: 100%; max-width: 620px; height: auto; margin: 0 auto; color: #111; }
+.as-rep { position: absolute; top: 8px; inset-inline-end: 8px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 18px; color: #334155; }
+.as-rep:hover { background: #eff6ff; }
+.as-scene figcaption { margin-top: 8px; font-size: .95em; line-height: 1.5; display: grid; gap: 2px; } .as-scene figcaption .cu-ar { color: var(--mute); font-size: .92em; }
+.ac-body .as-scene { background: #f8fafc; border-color: #e2e8f0; } .ac-body .as-box { display: flex; justify-content: center; } .ac-body .as-svg { max-width: 760px; margin: 0 auto; }

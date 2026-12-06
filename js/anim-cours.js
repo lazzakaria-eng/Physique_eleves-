@@ -41,7 +41,7 @@ window.ANIMCOURS = (() => {
       b.classList.add('ac-b'); b.style.setProperty('--ad', t.toFixed(2) + 's');
       $$('b, strong', b).forEach((k, i) => { k.classList.add('ac-k'); k.style.setProperty('--ad', (t + 0.45 + i * 0.12).toFixed(2) + 's'); });
       const svg = b.matches('svg') ? b : $('svg', b);
-      if (svg && !svg.closest('.sim')) t = prepSvg(svg, t + 0.2, 1.6) + 0.1; else t += 0.13;
+      if (svg && !svg.closest('.sim, .as-scene')) t = prepSvg(svg, t + 0.2, 1.6) + 0.1; else t += 0.13;
       if (t > 4) t = 4;
     });
     page.classList.add('ac-on');
@@ -102,7 +102,9 @@ window.ANIMCOURS = (() => {
       $$('.seeexp, .stepsim, .sim, .fopen, .pdfs, .lb-btn', sc).forEach(e => e.remove());
       X.typeset(sc);
       steps = stepsOf($('.ac-body', sc));
-      steps.forEach(s => { s.classList.add('ac-s'); s.__n = wrapWords(s); const svg = s.matches('svg') ? s : $('svg', s); if (svg) s.__svg = svg; });
+      steps.forEach(s => { s.classList.add('ac-s'); s.__n = wrapWords(s); const svg = s.matches('svg') ? s : $('svg', s); if (svg && !svg.closest('.as-scene')) s.__svg = svg; s.__sc = $('.as-svg', s); if (s.__sc) { // ids uniques : la même scène existe déjà dans la page du cours (sinon flèches / découpes disparaissent)
+        const ids = $$('[id]', s.__sc).map(e => { const o = e.id; e.id = o + 'p'; return o; });
+        $$('*', s.__sc).forEach(m => Array.from(m.attributes).forEach(a => { if (a.value.includes('url(#')) m.setAttribute(a.name, a.value.replace(/url\(#([^)]+)\)/g, (u, k) => ids.includes(k) ? `url(#${k}p)` : u)); })); } });
       $('.ac-ct', ov).textContent = title + ' · ' + (j + 1) + ' / ' + scenes.length;
       $$('.ac-dots button', ov).forEach((b, k) => { b.classList.toggle('on', k === j); b.classList.toggle('done', k < j); });
       board.scrollTop = 0; step = -1;
@@ -114,9 +116,11 @@ window.ANIMCOURS = (() => {
     function show(k, instant) {
       const s = steps[k]; if (!s) return 0;
       steps.forEach((x, m) => x.classList.toggle('cur', m === k));
-      s.style.setProperty('--sp', speed); s.classList.add('on'); if (instant || calm()) s.classList.add('now');
+      s.style.setProperty('--sp', speed); s.classList.add('on');
+      if (s.__sc && !instant) { try { s.__sc.setCurrentTime(0); } catch (e) { /* rien */ } } if (instant || calm()) s.classList.add('now');
       let dur = Math.min(9, 0.6 + s.__n * 0.11) * speed;
       if (s.__svg && !instant) dur = Math.max(dur, (prepSvg(s.__svg, 0.3, 2.2 * speed) + 0.6));
+      if (s.__sc) dur = Math.max(dur, 6 * speed); // laisser le temps de regarder la scène animée
       if (s.matches('.fm') || $('.katex-display', s)) dur = Math.max(dur, 2.4 * speed);
       // le bloc courant reste visible
       const r = s.getBoundingClientRect(), br = board.getBoundingClientRect();
